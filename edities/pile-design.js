@@ -3,7 +3,6 @@
   const ctx = stage.getContext('2d');
   const source = new Image();
   const pieces = [];
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const stamp = document.createElement('canvas');
   stamp.width = stamp.height = 64;
   const brush = stamp.getContext('2d');
@@ -27,29 +26,27 @@
       for (const piece of pieces) {
         piece.x *= width / oldW;
         piece.y *= height / oldH;
-        piece.homeX *= width / oldW;
-        piece.homeY *= height / oldH;
       }
     }
   }
   new ResizeObserver(layout).observe(stage);
   layout();
 
-  function createPiece(index) {
+  function createPiece(index, count) {
     const ink = document.createElement('canvas');
     ink.width = 300;
     ink.height = 170;
     const pixels = ink.getContext('2d', { willReadFrequently: true });
     const inkHeight = 195 * source.naturalHeight / source.naturalWidth;
     pixels.drawImage(source, (ink.width - 195) / 2, (ink.height - inkHeight) / 2, 195, inkHeight);
-    const spread = Math.min(width * .29, height * .37, 220);
+    const spread = Math.min(width * .39, height * .44, 315);
     const angle = index * 2.4;
-    const distance = Math.sqrt(index / 12) * spread * (.66 + Math.random() * .28);
+    const distance = Math.sqrt(index / count) * spread * (.66 + Math.random() * .28);
     return {
-      ink, pixels, inkHeight, x: width / 2 + Math.cos(angle) * distance,
+      ink, pixels, inkWidth: 195, inkHeight, x: width / 2 + Math.cos(angle) * distance,
       y: height / 2 + Math.sin(angle) * distance * .67,
       scale: Math.max(.24, Math.min(.69, width / 670, height / 480)) * (.67 + Math.random() * .55),
-      phase: Math.random() * Math.PI * 2, loose: true, group: index
+      anchors: [{ x: 0, y: 0, width: 195, height: inkHeight }]
     };
   }
 
@@ -57,7 +54,7 @@
     return { x: piece.x - piece.ink.width * piece.scale / 2, y: piece.y - piece.ink.height * piece.scale / 2 };
   }
   function handle(piece) {
-    return { x: piece.x + 98 * piece.scale + 5, y: piece.y + piece.inkHeight / 2 * piece.scale + 5 };
+    return { x: piece.x + piece.inkWidth / 2 * piece.scale + 5, y: piece.y + piece.inkHeight / 2 * piece.scale + 5 };
   }
   function coords(event) {
     const rect = stage.getBoundingClientRect();
@@ -75,15 +72,10 @@
     });
   }
 
-  function draw(now) {
+  function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     for (const piece of pieces) {
-      if (piece.loose && !reduce.matches) {
-        const elapsed = now / 1000;
-        piece.x = Math.max(50, Math.min(width - 50, piece.homeX + Math.sin(elapsed * (2 + piece.phase / 5) + piece.phase) * Math.min(68, width * .12) + Math.sin(elapsed * 19 + piece.phase) * 2.5));
-        piece.y = Math.max(22, Math.min(height - 22, piece.homeY + Math.cos(elapsed * 4 + piece.phase) * 9));
-      }
       const origin = box(piece);
       ctx.drawImage(piece.ink, origin.x, origin.y, piece.ink.width * piece.scale, piece.ink.height * piece.scale);
     }
@@ -91,39 +83,74 @@
       const grip = handle(selected);
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
-      ctx.strokeRect(selected.x - 101 * selected.scale, selected.y - selected.inkHeight / 2 * selected.scale - 4, 202 * selected.scale, selected.inkHeight * selected.scale + 8);
+      ctx.strokeRect(selected.x - selected.inkWidth / 2 * selected.scale - 4, selected.y - selected.inkHeight / 2 * selected.scale - 4, selected.inkWidth * selected.scale + 8, selected.inkHeight * selected.scale + 8);
       ctx.fillStyle = '#fff';
       ctx.fillRect(grip.x - 5, grip.y - 5, 10, 10);
     }
     requestAnimationFrame(draw);
   }
 
-  function snap(piece) {
-    let candidate;
-    let gap = 18;
-    for (const other of pieces) {
-      if (other.group === piece.group) continue;
-      const rx = 81 * (piece.scale + other.scale);
-      const ry = (piece.inkHeight * piece.scale + other.inkHeight * other.scale) * .43;
-      const dx = piece.x - other.x, dy = piece.y - other.y;
-      const direction = Math.atan2(dy / ry, dx / rx);
-      const deltaX = other.x + Math.cos(direction) * rx - piece.x;
-      const deltaY = other.y + Math.sin(direction) * ry - piece.y;
-      const distance = Math.hypot(deltaX, deltaY);
-      if (distance < gap) {
-        gap = distance;
-        candidate = { other, deltaX, deltaY };
+  function merge(piece, other, dx, dy) {
+    piece.x += dx;
+    piece.y += dy;
+    const a = box(piece);
+    const b = box(other);
+    const left = Math.min(a.x, b.x);
+    const top = Math.min(a.y, b.y);
+    const right = Math.max(a.x + piece.ink.width * piece.scale, b.x + other.ink.width * other.scale);
+    const bottom = Math.max(a.y + piece.ink.height * piece.scale, b.y + other.ink.height * other.scale);
+    const scale = Math.max(.3, Math.min(piece.scale, other.scale));
+    const ink = document.createElement('canvas');
+    ink.width = Math.ceil((right - left) / scale);
+    ink.height = Math.ceil((bottom - top) / scale);
+    const pixels = ink.getContext('2d', { willReadFrequently: true });
+    const x = left + ink.width * scale / 2;
+    const y = top + ink.height * scale / 2;
+    const anchors = [];
+    for (const member of [other, piece]) {
+      const origin = box(member);
+      pixels.drawImage(member.ink, (origin.x - left) / scale, (origin.y - top) / scale,
+        member.ink.width * member.scale / scale, member.ink.height * member.scale / scale);
+      for (const anchor of member.anchors) {
+        anchors.push({
+          x: (member.x + anchor.x * member.scale - x) / scale,
+          y: (member.y + anchor.y * member.scale - y) / scale,
+          width: anchor.width * member.scale / scale,
+          height: anchor.height * member.scale / scale
+        });
       }
     }
-    if (!candidate) return;
-    const group = piece.group;
-    candidate.other.loose = false;
-    for (const member of pieces) {
-      if (member.group !== group) continue;
-      member.x += candidate.deltaX;
-      member.y += candidate.deltaY;
-      member.group = candidate.other.group;
+    const inkWidth = 2 * Math.max(...anchors.map(anchor => Math.abs(anchor.x) + anchor.width / 2));
+    const inkHeight = 2 * Math.max(...anchors.map(anchor => Math.abs(anchor.y) + anchor.height / 2));
+    pieces.splice(pieces.indexOf(other), 1);
+    pieces.splice(pieces.indexOf(piece), 1);
+    selected = { ink, pixels, x, y, scale, anchors, inkWidth, inkHeight };
+    pieces.push(selected);
+  }
+
+  function snap(piece) {
+    let candidate;
+    let gap = 24;
+    for (const other of pieces) {
+      if (other === piece) continue;
+      for (const own of piece.anchors) {
+        for (const target of other.anchors) {
+          const rx = (own.width * piece.scale + target.width * other.scale) * .38;
+          const ry = (own.height * piece.scale + target.height * other.scale) * .4;
+          const dx = piece.x + own.x * piece.scale - other.x - target.x * other.scale;
+          const dy = piece.y + own.y * piece.scale - other.y - target.y * other.scale;
+          const direction = Math.atan2(dy / ry, dx / rx);
+          const correctionX = Math.cos(direction) * rx - dx;
+          const correctionY = Math.sin(direction) * ry - dy;
+          const distance = Math.hypot(correctionX, correctionY);
+          if (distance < gap) {
+            gap = distance;
+            candidate = { other, correctionX, correctionY };
+          }
+        }
+      }
     }
+    if (candidate) merge(piece, candidate.other, candidate.correctionX, candidate.correctionY);
   }
 
   function smear(piece, from, to) {
@@ -153,12 +180,11 @@
     const piece = resizing ? selected : hit(at);
     selected = piece;
     if (!piece) return;
-    piece.loose = false;
     stage.setPointerCapture(event.pointerId);
     drag = {
       id: event.pointerId, piece, at, resizing,
       last: local(piece, at), scale: piece.scale,
-      members: resizing || tool === 'smudge' ? [] : pieces.filter(p => p.group === piece.group).map(p => ({ p, x: p.x, y: p.y }))
+      x: piece.x, y: piece.y
     };
   });
   stage.addEventListener('pointermove', event => {
@@ -174,10 +200,8 @@
       const start = Math.hypot(drag.at.x - piece.x, drag.at.y - piece.y);
       piece.scale = Math.max(.13, Math.min(1.7, drag.scale * distance / start));
     } else {
-      for (const { p, x, y } of drag.members) {
-        p.x = x + at.x - drag.at.x;
-        p.y = y + at.y - drag.at.y;
-      }
+      piece.x = Math.max(0, Math.min(width, drag.x + at.x - drag.at.x));
+      piece.y = Math.max(0, Math.min(height, drag.y + at.y - drag.at.y));
     }
   });
   stage.addEventListener('pointerup', event => {
@@ -199,12 +223,8 @@
 
   source.src = '../images/design-pile.webp';
   source.decode().then(() => {
-    for (let index = 0; index < 12; index++) {
-      const piece = createPiece(index);
-      piece.homeX = piece.x;
-      piece.homeY = piece.y;
-      pieces.push(piece);
-    }
+    const count = 24;
+    for (let index = 0; index < count; index++) pieces.push(createPiece(index, count));
     requestAnimationFrame(draw);
   });
 })();
