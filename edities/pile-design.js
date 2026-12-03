@@ -60,7 +60,7 @@
   }
 
   function box(piece) {
-    return { x: piece.x - piece.ink.width * piece.scale / 2, y: piece.y - piece.ink.height * piece.scale / 2 };
+    return { x: piece.x + ((piece.offsetX ?? 0) - piece.ink.width / 2) * piece.scale, y: piece.y + ((piece.offsetY ?? 0) - piece.ink.height / 2) * piece.scale };
   }
   function handle(piece) {
     return { x: piece.x + piece.inkWidth / 2 * piece.scale + 5, y: piece.y + piece.inkHeight / 2 * piece.scale + 5 };
@@ -164,7 +164,31 @@
     if (candidate) merge(piece, candidate.other, candidate.correctionX, candidate.correctionY);
   }
 
+  function extendSmudgeArea(piece, from, to) {
+    const padding = 96;
+    const left = Math.max(0, Math.ceil((radius - Math.min(from.x, to.x)) / padding) * padding);
+    const top = Math.max(0, Math.ceil((radius - Math.min(from.y, to.y)) / padding) * padding);
+    const right = Math.max(0, Math.ceil((Math.max(from.x, to.x) + radius - piece.ink.width) / padding) * padding);
+    const bottom = Math.max(0, Math.ceil((Math.max(from.y, to.y) + radius - piece.ink.height) / padding) * padding);
+    if (!left && !top && !right && !bottom) return;
+
+    const larger = document.createElement('canvas');
+    larger.width = piece.ink.width + left + right;
+    larger.height = piece.ink.height + top + bottom;
+    const pixels = larger.getContext('2d', { willReadFrequently: true });
+    pixels.drawImage(piece.ink, left, top);
+    piece.ink = larger;
+    piece.pixels = pixels;
+    piece.offsetX = (piece.offsetX ?? 0) + (right - left) / 2;
+    piece.offsetY = (piece.offsetY ?? 0) + (bottom - top) / 2;
+    from.x += left;
+    from.y += top;
+    to.x += left;
+    to.y += top;
+  }
+
   function smear(piece, from, to) {
+    extendSmudgeArea(piece, from, to);
     const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 8));
     let previous = from;
     for (let index = 1; index <= steps; index++) {
@@ -203,7 +227,10 @@
     const at = coords(event);
     const { piece } = drag;
     if (tool === 'smudge') {
-      const p = local(piece, at);
+      const p = local(piece, {
+        x: Math.max(0, Math.min(width, at.x)),
+        y: Math.max(0, Math.min(height, at.y))
+      });
       smear(piece, drag.last, p);
       drag.last = p;
     } else if (drag.resizing) {

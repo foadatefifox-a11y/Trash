@@ -21,6 +21,12 @@
     @media (min-width: 601px), (pointer: fine) {
       .motion-status { display: none; }
     }
+    @media (max-width: 600px) and (pointer: coarse) {
+      body::after {
+        content: ''; position: fixed; inset: 0; z-index: 20; pointer-events: none;
+        background: #fff; opacity: var(--tilt-whiteout, 0);
+      }
+    }
     .motion-status { position: fixed; bottom: 8px; left: 10mm; right: 10mm; margin: 0; text-align: center; color: #aaa; font: 12px Arial, sans-serif; pointer-events: none; }
     [hidden] { display: none !important; }
     @media (min-width: 601px) and (hover: hover) and (pointer: fine) {
@@ -133,6 +139,8 @@
       if(Math.abs(desiredTilt-currentTilt)<0.001)currentTilt=desiredTilt;
       const strength=Math.abs(currentTilt);
       const values=toneTable(currentTilt);
+      const whiteout=Math.max(0,(-currentTilt-.76)/.24);
+      document.body.style.setProperty('--tilt-whiteout', Math.min(1, whiteout));
       singles.forEach((photo,i)=>{
         tiltFilters[i].forEach(fn=>fn.setAttribute('tableValues',values));
         photo.style.setProperty('--tone-filter',`url(#tilt-tones-${i})`);
