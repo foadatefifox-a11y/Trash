@@ -32,22 +32,29 @@
   new ResizeObserver(layout).observe(stage);
   layout();
 
-  function createPiece(index, count) {
+  function createPiece() {
     const ink = document.createElement('canvas');
     ink.width = 300;
     ink.height = 170;
     const pixels = ink.getContext('2d', { willReadFrequently: true });
     const inkHeight = 195 * source.naturalHeight / source.naturalWidth;
     pixels.drawImage(source, (ink.width - 195) / 2, (ink.height - inkHeight) / 2, 195, inkHeight);
-    const columns = width < height ? 5 : 8;
-    const rows = Math.ceil(count / columns);
-    const cellW = width / columns;
-    const cellH = height / rows;
+    const scale = Math.min(.68, width / 1000, height / 610) * (.66 + Math.random() * .34);
+    const marginX = 104 * scale;
+    const marginY = inkHeight * scale / 2 + 5;
+    let best;
+    let clearance = -Infinity;
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const x = marginX + Math.random() * Math.max(0, width - 2 * marginX);
+      const y = marginY + Math.random() * Math.max(0, height - 2 * marginY);
+      const gap = Math.min(...pieces.map(other => Math.hypot((other.x - x) * .55, other.y - y)));
+      if (gap > clearance) {
+        best = { x, y };
+        clearance = gap;
+      }
+    }
     return {
-      ink, pixels, inkWidth: 195, inkHeight,
-      x: (index % columns + .5 + (Math.random() - .5) * .44) * cellW,
-      y: (Math.floor(index / columns) + .5 + (Math.random() - .5) * .58) * cellH,
-      scale: Math.min(.68, cellW / 210, cellH / 118) * (.66 + Math.random() * .34),
+      ink, pixels, inkWidth: 195, inkHeight, ...best, scale,
       anchors: [{ x: 0, y: 0, width: 195, height: inkHeight }]
     };
   }
@@ -228,7 +235,7 @@
   source.src = '../images/design-pile.webp';
   source.decode().then(() => {
     const count = 40;
-    for (let index = 0; index < count; index++) pieces.push(createPiece(index, count));
+    for (let index = 0; index < count; index++) pieces.push(createPiece());
     requestAnimationFrame(draw);
   });
 })();
