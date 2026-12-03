@@ -10,13 +10,15 @@
     body { margin: 0; background: #000; color: #fff; font: 600 16px/1.2 Arial, sans-serif; }
     .timeline { height: 100dvh; overflow: auto hidden; overscroll-behavior-x: contain; }
     .track {
-      --hours: 168; --step: max(120px, 36.3vw); --start: 28vw;
-      --end: calc(var(--start) + (var(--hours) - .03) * var(--step));
+      --hours: 168; --step: max(120px, 36.3vw); --start: 27.91vw; --first: 63.19vw;
+      --end: calc(var(--first) + (var(--hours) - 1) * var(--step));
       position: relative; width: calc(var(--end) + 50vw); height: 100%;
     }
     .rail { position: absolute; left: var(--start); width: calc(var(--end) - var(--start)); height: 2px; background: white; }
-    .upper { top: 41.2%; }
-    .lower { top: 58.6%; }
+    .top { top: 23.74%; }
+    .upper { top: 41.05%; }
+    .lower { top: 58.37%; }
+    .bottom { top: 75.29%; }
     [hidden] { display: none !important; }
     .rail, .object, .hour { transform: translateY(-50%); }
     .object {
@@ -24,20 +26,24 @@
       width: auto; height: clamp(34px, 8.5dvh, 105px);
       pointer-events: none;
     }
-    .incense { left: 24.1vw; top: 41.2%; height: clamp(37px, 10.2dvh, 120px); }
-    .ash { left: 44.65vw; top: 41.2%; height: clamp(26px, 6dvh, 72px); }
-    .fresh { left: 24.1vw; top: 58.6%; }
-    .rotten { left: var(--end); top: 58.6%; height: clamp(53px, 11dvh, 128px); }
-    .hour { position: absolute; top: 52.15%; translate: -50% 0; text-align: center; white-space: nowrap; }
-    .hour::after { content: ''; display: block; width: clamp(10px, 2.1dvh, 25px); aspect-ratio: 1; background: #fff; border-radius: 50%; margin: .46rem auto 0; }
+    .incense { left: 24.1vw; top: 41.05%; height: clamp(37px, 10.2dvh, 120px); }
+    .incense { rotate: -14deg; }
+    .ash, .fresh, .rotten { filter: drop-shadow(0 0 .45dvh #fff9); }
+    .ash { left: 44.65vw; top: 41.05%; height: clamp(26px, 6dvh, 72px); }
+    .fresh { left: 24.1vw; top: 58.37%; }
+    .rotten { left: var(--end); top: 58.37%; height: clamp(34px, 8.5dvh, 105px); }
+    .hour { position: absolute; top: 46.7%; translate: -50% 0; text-align: center; white-space: nowrap; font: 700 clamp(12px, 2.73dvh, 24px)/1 Helvetica, Arial, sans-serif; }
+    .hour::after { content: ''; position: absolute; left: 50%; top: calc(5.25dvh + .5em); translate: -50% -50%; width: clamp(10px, 3.55dvh, 28px); aspect-ratio: 1; background: #fff; border-radius: 50%; }
     @media (max-width: 500px) { .fresh, .incense { left: 16vw; } }
   </style>
 </head>
 <body>
   <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 168 hours.">
     <div class="track">
+      <div class="rail top" aria-hidden="true"></div>
       <div class="rail upper" aria-hidden="true"></div>
       <div class="rail lower" aria-hidden="true"></div>
+      <div class="rail bottom" aria-hidden="true"></div>
       <img class="object incense" src="../images/time-incense.webp" alt="Incense stick">
       <img class="object ash" src="../images/time-ash.webp" alt="Ash">
       <img class="object fresh" src="../images/time-fresh.webp" alt="Fresh apple">
@@ -54,7 +60,7 @@
     for (let hour = 1; hour <= finalHour; hour++) {
       const mark = document.createElement('span');
       mark.className = 'hour';
-      mark.style.left = `calc(var(--start) + ${hour - .03} * var(--step))`;
+      mark.style.left = `calc(var(--first) + ${hour - 1} * var(--step))`;
       mark.textContent = hour + (hour === 1 ? ' Hour' : ' Hours');
       marks.append(mark);
       lastMark = mark;

@@ -83,9 +83,6 @@
     }
     if (selected && tool === 'move') {
       const grip = handle(selected);
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(selected.x - selected.inkWidth / 2 * selected.scale - 4, selected.y - selected.inkHeight / 2 * selected.scale - 4, selected.inkWidth * selected.scale + 8, selected.inkHeight * selected.scale + 8);
       ctx.fillStyle = '#fff';
       ctx.fillRect(grip.x - 5, grip.y - 5, 10, 10);
     }
