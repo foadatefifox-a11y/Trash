@@ -7,12 +7,16 @@
   let grains = [];
   let frame = 0;
   let previous = 0;
+  let settlingTime = 0;
+  const settleAfter = 2.4;
   let shakeX = 0;
   let shakeY = 0;
 
   function reset() {
     cancelAnimationFrame(frame);
     previous = 0;
+    settlingTime = 0;
+    frame = 0;
     shakeX = shakeY = 0;
     grains = Array.from({ length: 680 }, (_, index) => {
       const [left, right] = stems[index % 2];
@@ -35,7 +39,7 @@
     const floors = new Float32Array(100).fill(168);
     grains.sort((a, b) => b.y - a.y);
     for (const grain of grains) {
-      grain.vx = (grain.vx + (shakeX + (Math.random() - .5) * 24) * dt) * .96;
+      grain.vx = (grain.vx + shakeX * dt) * .96;
       grain.vy = Math.max(-85, Math.min(290, grain.vy + (210 + shakeY) * dt));
       grain.x += grain.vx * dt;
       if (grain.x < grain.left || grain.x > grain.right) {
@@ -71,7 +75,13 @@
     previous = now;
     advance(dt);
     paint();
-    frame = requestAnimationFrame(tick);
+    settlingTime += dt;
+    if (settlingTime < settleAfter) {
+      frame = requestAnimationFrame(tick);
+    } else {
+      frame = 0;
+      previous = 0;
+    }
   }
 
   let gravity;
@@ -86,12 +96,14 @@
     const x = Number.isFinite(raw?.x) && Math.abs(raw.x) > Math.abs(delta.x) ? raw.x : delta.x;
     const y = Number.isFinite(raw?.y) && Math.abs(raw.y) > Math.abs(delta.y) ? raw.y : delta.y;
     const power = Math.hypot(x, y, Number.isFinite(raw?.z) ? raw.z * .65 : 0);
-    if (power < .45) return;
-    shakeX = Math.max(-300, Math.min(300, shakeX + x * 42));
-    shakeY = Math.max(-430, shakeY - power * 37);
+    if (power < .65) return;
     const now = performance.now();
     if (now - lastImpulse < 75) return;
     lastImpulse = now;
+    settlingTime = 0;
+    shakeX = Math.max(-300, Math.min(300, shakeX + x * 42));
+    shakeY = Math.max(-430, shakeY - power * 37);
+    if (!frame) frame = requestAnimationFrame(tick);
     const bounce = Math.min(78, power * 19);
     for (const grain of grains) {
       grain.vy -= bounce * (.4 + Math.random() * .6);
