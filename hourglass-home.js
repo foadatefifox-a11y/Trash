@@ -75,17 +75,28 @@
   }
 
   let gravity;
+  let lastImpulse = -Infinity;
   function motion(event) {
     if (reduce.matches) return;
-    let a = event.acceleration;
-    if (!Number.isFinite(a?.x) || !Number.isFinite(a?.y)) {
-      const g = event.accelerationIncludingGravity;
-      if (!Number.isFinite(g?.x) || !Number.isFinite(g?.y)) return;
-      a = gravity ? { x: g.x - gravity.x, y: g.y - gravity.y } : { x: 0, y: 0 };
-      gravity = { x: g.x, y: g.y };
+    const raw = event.acceleration;
+    const g = event.accelerationIncludingGravity;
+    const hasGravity = Number.isFinite(g?.x) && Number.isFinite(g?.y);
+    const delta = hasGravity && gravity ? { x: g.x - gravity.x, y: g.y - gravity.y } : { x: 0, y: 0 };
+    if (hasGravity) gravity = { x: g.x, y: g.y };
+    const x = Number.isFinite(raw?.x) && Math.abs(raw.x) > Math.abs(delta.x) ? raw.x : delta.x;
+    const y = Number.isFinite(raw?.y) && Math.abs(raw.y) > Math.abs(delta.y) ? raw.y : delta.y;
+    const power = Math.hypot(x, y, Number.isFinite(raw?.z) ? raw.z * .65 : 0);
+    if (power < .45) return;
+    shakeX = Math.max(-300, Math.min(300, shakeX + x * 42));
+    shakeY = Math.max(-430, shakeY - power * 37);
+    const now = performance.now();
+    if (now - lastImpulse < 75) return;
+    lastImpulse = now;
+    const bounce = Math.min(78, power * 19);
+    for (const grain of grains) {
+      grain.vy -= bounce * (.4 + Math.random() * .6);
+      grain.vx += Math.max(-35, Math.min(35, x * 8)) + (Math.random() - .5) * bounce;
     }
-    shakeX = Math.max(-240, Math.min(240, shakeX + a.x * 20));
-    shakeY = Math.max(-315, Math.min(150, shakeY - (Math.abs(a.y) + Math.abs(a.x) * .35) * 20));
   }
 
   if (matchMedia('(pointer: coarse)').matches && typeof window.DeviceMotionEvent === 'function') {
