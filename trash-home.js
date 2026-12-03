@@ -6,7 +6,12 @@
       const bounds = link.getBoundingClientRect();
       const half = label.offsetWidth / 2;
       const x = Math.max(half + 4, Math.min(innerWidth - half - 4, event.clientX + 8));
-      const y = event.clientY + 15;
+      const gap = 24;
+      const halfHeight = label.offsetHeight / 2;
+      const below = event.clientY + gap + halfHeight;
+      const y = below + halfHeight + 4 <= innerHeight
+        ? below
+        : event.clientY - gap - halfHeight;
       label.style.setProperty('--label-x', (x - bounds.left) + 'px');
       label.style.setProperty('--label-y', (y - bounds.top) + 'px');
     }
