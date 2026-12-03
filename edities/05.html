@@ -27,7 +27,11 @@
       pointer-events: none;
     }
     .incense { left: 24.1vw; top: 41.05%; height: clamp(37px, 10.2dvh, 120px); }
-    .incense { rotate: -14deg; }
+    .incense {
+      rotate: -14deg;
+      width: clamp(4px, .7dvh, 8px);
+      filter: brightness(2.4) drop-shadow(0 0 1px #fff) drop-shadow(0 0 .45dvh #ffecd2) drop-shadow(0 0 .85dvh #fff9);
+    }
     .ash, .fresh, .rotten { filter: drop-shadow(0 0 .45dvh #fff9); }
     .ash { left: 44.65vw; top: 41.05%; height: clamp(26px, 6dvh, 72px); }
     .fresh { left: 24.1vw; top: 58.37%; }
