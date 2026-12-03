@@ -41,7 +41,8 @@
         100% 100%, 82.5% 100%, 82.5% 53%, 17.5% 53%, 17.5% 100%, 0 100%);
     }
     .letter-label { z-index: 1; }
-    .letter-link[href="edities/06.html"] { top: 51.62%; height: 32.13%; }
+    .letter-link[href="edities/06.html"] { top: 51.62%; height: 32.13%; cursor: url('images/loc-pin.png') 19 48, pointer; }
+    .map-b { left: 30.7292%; top: 51.5741%; width: 11.1979%; }
     .letter-link:focus-visible { outline: none; }
     .letter-label {
       display: block; position: absolute; top: var(--label-y, 50%); left: var(--label-x, 50%);
@@ -61,7 +62,8 @@
       .letter-link:nth-child(4) { left: 42.93333%; top: 36.12479%; width: 14.04444%; height: 10.79639%; }
       .letter-link:nth-child(5) { left: 41.24%; top: 46.92%; width: 17.52%; height: 10.77%; }
       .letter-link[href="edities/07.html"] { left: 50%; top: 72.28%; width: 3.02%; height: 10.77%; translate: -50% 0; }
-      .letter-link[href="edities/06.html"] { left: 42.55%; top: 50.55%; width: 14.9%; height: 10.92%; }
+      .letter-link[href="edities/06.html"] { left: 42.55%; top: 61.12%; width: 14.9%; height: 10.92%; }
+      .map-b { left: 42.7556%; top: 61.1248%; width: 14.4889%; }
     }
     @media (prefers-reduced-motion: reduce) {
       .clean-r { animation: none; }
@@ -75,6 +77,10 @@
     <picture>
       <source media="(max-width: 650px) and (orientation: portrait)" srcset="images/trash-bin-phone.webp" width="1125" height="2436">
       <img class="home-artwork" src="images/trash-bin-revised.webp" alt="TRASH BIN. One man's rubbish may be another's trash." width="1920" height="1080">
+    </picture>
+    <picture>
+      <source media="(max-width: 650px) and (orientation: portrait)" srcset="images/home-b-map-phone.webp">
+      <img class="art-layer map-b" src="images/home-b-map-desktop.webp" alt="">
     </picture>
     <div class="art-layer t-track" aria-hidden="true"></div>
     <img class="art-layer clean-r" src="images/trash-bin-r-clean.webp" alt="" width="229" height="350">

@@ -13,6 +13,10 @@
   mask.addColorStop(1, '#fff0');
   let width, height, dpr, selected, drag;
   let tool = 'move';
+  let ctrlHeld = false;
+  window.addEventListener('keydown', event => { ctrlHeld = event.ctrlKey; });
+  window.addEventListener('keyup', event => { ctrlHeld = event.ctrlKey; });
+  window.addEventListener('blur', () => { ctrlHeld = false; });
 
   function layout() {
     const rect = stage.getBoundingClientRect();
@@ -62,8 +66,63 @@
   function box(piece) {
     return { x: piece.x + ((piece.offsetX ?? 0) - piece.ink.width / 2) * piece.scale, y: piece.y + ((piece.offsetY ?? 0) - piece.ink.height / 2) * piece.scale };
   }
-  function handle(piece) {
-    return { x: piece.x + piece.inkWidth / 2 * piece.scale + 5, y: piece.y + piece.inkHeight / 2 * piece.scale + 5 };
+  function handles(piece, sides) {
+    const x = piece.inkWidth * piece.scale / 2;
+    const y = piece.inkHeight * piece.scale / 2;
+    const grips = [
+      { mode: 'size', x: x + 5, y: y + 5 },
+      { mode: 'rotate', x: 0, y: -y - 24 }
+    ];
+    if (sides) grips.push(
+      { mode: 'x', x: -x - 8, y: 0 }, { mode: 'x', x: x + 8, y: 0 },
+      { mode: 'y', x: 0, y: -y - 6 }, { mode: 'y', x: 0, y: y + 8 }
+    );
+    return grips.map(grip => ({ ...grip, x: piece.x + grip.x, y: piece.y + grip.y }));
+  }
+
+  function bakeTransform(piece, { angle, sx, sy }) {
+    if (!angle && sx === 1 && sy === 1) return;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const transform = (x, y) => ({
+      x: x * sx * cos - y * sy * sin,
+      y: x * sx * sin + y * sy * cos
+    });
+    const originX = (piece.offsetX ?? 0) - piece.ink.width / 2;
+    const originY = (piece.offsetY ?? 0) - piece.ink.height / 2;
+    const bounds = [originX, originX + piece.ink.width].flatMap(x =>
+      [originY, originY + piece.ink.height].map(y => transform(x, y)));
+    const left = Math.floor(Math.min(...bounds.map(point => point.x)));
+    const top = Math.floor(Math.min(...bounds.map(point => point.y)));
+    const ink = document.createElement('canvas');
+    const inkWidth = Math.ceil(Math.max(...bounds.map(point => point.x))) - left;
+    const inkHeight = Math.ceil(Math.max(...bounds.map(point => point.y))) - top;
+    // Keep repeated stretches and rotations within a usable raster size.
+    const density = Math.min(1, 4096 / Math.max(inkWidth, inkHeight));
+    ink.width = Math.ceil(inkWidth * density);
+    ink.height = Math.ceil(inkHeight * density);
+    const pixels = ink.getContext('2d', { willReadFrequently: true });
+    pixels.setTransform(density, 0, 0, density, -left * density, -top * density);
+    pixels.rotate(angle);
+    pixels.scale(sx, sy);
+    pixels.drawImage(piece.ink, originX, originY);
+    pixels.resetTransform();
+    const anchors = piece.anchors.map(anchor => {
+      const center = transform(anchor.x, anchor.y);
+      return {
+        x: center.x * density,
+        y: center.y * density,
+        width: (Math.abs(cos) * sx * anchor.width + Math.abs(sin) * sy * anchor.height) * density,
+        height: (Math.abs(sin) * sx * anchor.width + Math.abs(cos) * sy * anchor.height) * density
+      };
+    });
+    Object.assign(piece, {
+      ink, pixels, anchors, scale: piece.scale / density,
+      offsetX: left * density + ink.width / 2,
+      offsetY: top * density + ink.height / 2,
+      inkWidth: 2 * Math.max(...anchors.map(anchor => Math.abs(anchor.x) + anchor.width / 2)),
+      inkHeight: 2 * Math.max(...anchors.map(anchor => Math.abs(anchor.y) + anchor.height / 2))
+    });
   }
   function coords(event) {
     const rect = stage.getBoundingClientRect();
@@ -86,12 +145,28 @@
     ctx.clearRect(0, 0, width, height);
     for (const piece of pieces) {
       const origin = box(piece);
+      const transform = drag?.piece === piece && drag.transform;
+      ctx.save();
+      if (transform) {
+        ctx.translate(piece.x, piece.y);
+        ctx.rotate(transform.angle);
+        ctx.scale(transform.sx, transform.sy);
+        ctx.translate(-piece.x, -piece.y);
+      }
       ctx.drawImage(piece.ink, origin.x, origin.y, piece.ink.width * piece.scale, piece.ink.height * piece.scale);
+      ctx.restore();
     }
-    if (selected && tool === 'move') {
-      const grip = handle(selected);
+    if (selected && tool === 'move' && !drag?.transform) {
       ctx.fillStyle = '#fff';
-      ctx.fillRect(grip.x - 5, grip.y - 5, 10, 10);
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const { mode, x, y } of handles(selected, ctrlHeld)) {
+        if (mode === 'rotate') ctx.fillText('↻', x, y);
+        else if (mode === 'x') ctx.fillRect(x - 3, y - 6, 6, 12);
+        else if (mode === 'y') ctx.fillRect(x - 6, y - 3, 12, 6);
+        else ctx.fillRect(x - 5, y - 5, 10, 10);
+      }
     }
     requestAnimationFrame(draw);
   }
@@ -210,14 +285,15 @@
   stage.addEventListener('pointerdown', event => {
     if (drag || event.button !== 0) return;
     const at = coords(event);
-    const grip = selected && tool === 'move' ? handle(selected) : null;
-    const resizing = grip && Math.hypot(grip.x - at.x, grip.y - at.y) < 15;
-    const piece = resizing ? selected : hit(at);
+    const grips = selected && tool === 'move' ? handles(selected, event.ctrlKey) : [];
+    const grip = grips.find(({ x, y }) => Math.hypot(x - at.x, y - at.y) < 12);
+    const piece = grip ? selected : hit(at);
     selected = piece;
     if (!piece) return;
     stage.setPointerCapture(event.pointerId);
     drag = {
-      id: event.pointerId, piece, at, resizing,
+      id: event.pointerId, piece, at, mode: grip?.mode,
+      transform: grip && grip.mode !== 'size' ? { angle: 0, sx: 1, sy: 1 } : null,
       last: local(piece, at), scale: piece.scale,
       x: piece.x, y: piece.y
     };
@@ -233,7 +309,16 @@
       });
       smear(piece, drag.last, p);
       drag.last = p;
-    } else if (drag.resizing) {
+    } else if (drag.transform) {
+      if (drag.mode === 'rotate') {
+        drag.transform.angle = Math.atan2(at.y - piece.y, at.x - piece.x) -
+          Math.atan2(drag.at.y - piece.y, drag.at.x - piece.x);
+      } else {
+        const axis = drag.mode;
+        const factor = (at[axis] - piece[axis]) / (drag.at[axis] - piece[axis]);
+        drag.transform[axis === 'x' ? 'sx' : 'sy'] = Math.max(.18, Math.min(3, factor));
+      }
+    } else if (drag.mode === 'size') {
       const distance = Math.hypot(at.x - piece.x, at.y - piece.y);
       const start = Math.hypot(drag.at.x - piece.x, drag.at.y - piece.y);
       piece.scale = Math.max(.13, Math.min(1.7, drag.scale * distance / start));
@@ -245,7 +330,8 @@
   stage.addEventListener('pointerup', event => {
     if (drag?.id !== event.pointerId) return;
     const at = coords(event);
-    if (tool === 'move' && (drag.resizing || Math.hypot(at.x - drag.at.x, at.y - drag.at.y) > 3)) snap(drag.piece);
+    if (drag.transform) bakeTransform(drag.piece, drag.transform);
+    else if (tool === 'move' && (drag.mode === 'size' || Math.hypot(at.x - drag.at.x, at.y - drag.at.y) > 3)) snap(drag.piece);
     drag = null;
   });
   stage.addEventListener('pointercancel', () => { drag = null; });
