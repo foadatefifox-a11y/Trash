@@ -39,13 +39,15 @@
     const pixels = ink.getContext('2d', { willReadFrequently: true });
     const inkHeight = 195 * source.naturalHeight / source.naturalWidth;
     pixels.drawImage(source, (ink.width - 195) / 2, (ink.height - inkHeight) / 2, 195, inkHeight);
-    const spread = Math.min(width * .39, height * .44, 315);
-    const angle = index * 2.4;
-    const distance = Math.sqrt(index / count) * spread * (.66 + Math.random() * .28);
+    const columns = width < height ? 5 : 8;
+    const rows = Math.ceil(count / columns);
+    const cellW = width / columns;
+    const cellH = height / rows;
     return {
-      ink, pixels, inkWidth: 195, inkHeight, x: width / 2 + Math.cos(angle) * distance,
-      y: height / 2 + Math.sin(angle) * distance * .67,
-      scale: Math.max(.24, Math.min(.69, width / 670, height / 480)) * (.67 + Math.random() * .55),
+      ink, pixels, inkWidth: 195, inkHeight,
+      x: (index % columns + .5 + (Math.random() - .5) * .44) * cellW,
+      y: (Math.floor(index / columns) + .5 + (Math.random() - .5) * .58) * cellH,
+      scale: Math.min(.68, cellW / 210, cellH / 118) * (.66 + Math.random() * .34),
       anchors: [{ x: 0, y: 0, width: 195, height: inkHeight }]
     };
   }
@@ -139,6 +141,11 @@
           const ry = (own.height * piece.scale + target.height * other.scale) * .4;
           const dx = piece.x + own.x * piece.scale - other.x - target.x * other.scale;
           const dy = piece.y + own.y * piece.scale - other.y - target.y * other.scale;
+          const relativeDistance = Math.hypot(dx / rx, dy / ry);
+          if (relativeDistance <= 1) {
+            merge(piece, other, 0, 0);
+            return;
+          }
           const direction = Math.atan2(dy / ry, dx / rx);
           const correctionX = Math.cos(direction) * rx - dx;
           const correctionY = Math.sin(direction) * ry - dy;
@@ -223,7 +230,7 @@
 
   source.src = '../images/design-pile.webp';
   source.decode().then(() => {
-    const count = 24;
+    const count = 40;
     for (let index = 0; index < count; index++) pieces.push(createPiece(index, count));
     requestAnimationFrame(draw);
   });
