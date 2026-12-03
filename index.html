@@ -41,10 +41,6 @@
         100% 100%, 82.5% 100%, 82.5% 53%, 17.5% 53%, 17.5% 100%, 0 100%);
     }
     .letter-label { z-index: 1; }
-    .sand-motion {
-      position: fixed; right: 1rem; top: max(1rem, env(safe-area-inset-top));
-      background: #000; border: 1px solid #888; color: #fff; padding: .4rem .6rem;
-    }
     .letter-link:focus-visible { outline: none; }
     .letter-label {
       display: block; position: absolute; top: var(--label-y, 50%); left: var(--label-x, 50%);
@@ -70,7 +66,7 @@
     }
   </style>
   <script src="trash-home.js?v=label-offset-1" defer></script>
-  <script src="hourglass-home.js" defer></script>
+  <script src="hourglass-home.js?v=contained-1" defer></script>
 </head>
 <body>
   <main class="artboard">
@@ -91,6 +87,5 @@
       <a class="letter-link" style="--left: 48.82%; --width: 2.4%" href="edities/07.html"><img class="letter-label" src="images/letter-label-nothing.png" alt="Trashy Nothing"></a>
     </nav>
   </main>
-  <button class="sand-motion" type="button" hidden>Enable shake</button>
 </body>
 </html>
