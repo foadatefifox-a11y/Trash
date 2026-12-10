@@ -8,7 +8,8 @@
     bottle: { name: 'Jupiler Bottle', type: 'glass', speciality: '−30 sanity', rarity: 'uncommon', period: 'night', image: '../images/finds-bottle.webp' },
     banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp' }
   };
-  const captureRadius = 35;
+  const captureRadius = 1;
+  const maxCaptureAccuracy = 35;
   const maxSpawnAccuracy = 70;
   const storageKey = 'trashy-finds-collected';
   const collected = new Set();
@@ -59,6 +60,14 @@
     result.showModal();
   }
 
+  function characterIcon() {
+    const size = Math.round(Math.max(8, Math.min(38, 20 * 1.35 ** (map.getZoom() - 17))));
+    return L.divIcon({
+      className: 'character', html: '<img src="../images/finds-character.png" alt="">',
+      iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+    });
+  }
+
   function makeMap(position) {
     map = L.map('map').setView(position, 17);
     const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -68,8 +77,9 @@
     tiles.on('tileload', () => { mapUnavailable = false; });
     player = L.marker(position, {
       zIndexOffset: 500, interactive: false, keyboard: false,
-      icon: L.divIcon({ className: 'character', html: '<img src="../images/finds-character.png" alt="">', iconSize: [42, 42], iconAnchor: [21, 21] })
+      icon: characterIcon()
     }).addTo(map);
+    map.on('zoomend', () => player.setIcon(characterIcon()));
   }
 
   function updateHunt() {
@@ -99,13 +109,13 @@
       return;
     }
     const distance = map.distance(fix.position, spawn);
-    if (!collectedHere && distance <= captureRadius && fix.accuracy <= captureRadius && !result.open) showFind(item);
+    if (!collectedHere && distance <= captureRadius && fix.accuracy <= maxCaptureAccuracy && !result.open) showFind(item);
     const mapNotice = mapUnavailable ? ' Map tiles are unavailable.' : '';
     if (collectedHere) hint.textContent = item.name + ' collected.' + mapNotice;
-    else if (distance <= captureRadius && fix.accuracy > captureRadius) {
+    else if (distance <= captureRadius && fix.accuracy > maxCaptureAccuracy) {
       hint.textContent = 'You’re close. A more accurate location is needed to collect this find (±' + Math.round(fix.accuracy) + ' m).' + mapNotice;
     } else {
-      hint.textContent = item.name + ' · ' + Math.round(distance) + ' m away. Walk to the pulsing ring.' + mapNotice;
+      hint.textContent = item.name + ' · ' + (distance < 10 ? distance.toFixed(1) : Math.round(distance)) + ' m away. Walk to the pulsing ring.' + mapNotice;
     }
   }
 
