@@ -1,4 +1,8 @@
 (() => {
+  watchTrashClock(({ period }) => {
+    document.documentElement.dataset.findsPeriod = period;
+  });
+
   for (const link of document.querySelectorAll('.letter-link')) {
     const label = link.querySelector('.letter-label');
     function followPointer(event) {

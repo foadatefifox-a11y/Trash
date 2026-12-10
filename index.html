@@ -43,6 +43,10 @@
     }
     .letter-label { z-index: 1; }
     .letter-link[href="edities/06.html"] { top: 51.62%; height: 32.13%; cursor: url('images/home-cursor-locations.png') 11 29, pointer; }
+    .finds-thumbnail { left: 58.0757%; top: 51.6684%; width: 13.4811%; height: 31.9269%; }
+    .finds-thumbnail .night-art { display: none; }
+    :root[data-finds-period="night"] .finds-thumbnail .day-art { display: none; }
+    :root[data-finds-period="night"] .finds-thumbnail .night-art { display: inline; }
     .map-b { left: 30.7292%; top: 51.5741%; width: 11.1979%; }
     .letter-link:focus-visible { outline: none; }
     .letter-label {
@@ -66,12 +70,14 @@
       .letter-link[href="edities/07.html"] { left: 50%; top: 72.28%; width: 3.02%; height: 10.77%; translate: -50% 0; }
       .letter-link[href="edities/06.html"] { left: 42.55%; top: 61.12%; width: 14.9%; height: 10.92%; }
       .map-b { left: 42.7556%; top: 61.1248%; width: 14.4889%; }
+      .finds-thumbnail { left: 41.2456%; top: 83.3408%; width: 17.5087%; height: 10.7717%; }
     }
     @media (prefers-reduced-motion: reduce) {
       .clean-r { animation: none; }
     }
   </style>
-  <script src="trash-home.js?v=label-offset-1" defer></script>
+  <script src="trash-clock.js" defer></script>
+  <script src="trash-home.js?v=finds-thumbnail-1" defer></script>
   <script src="hourglass-home.js?v=settled-sand-1" defer></script>
 </head>
 <body>
@@ -88,6 +94,23 @@
     <img class="art-layer clean-r" src="images/trash-bin-r-clean.webp" alt="" width="229" height="350">
     <div class="art-layer yellow-a" aria-hidden="true"></div>
     <div class="art-layer yellow-a-next" aria-hidden="true"></div>
+    <svg class="art-layer finds-thumbnail" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
+      <defs><clipPath id="finds-letter"><path transform="scale(300 400)" d="M0.00000 1.00000 L0.00000 0.00000 L0.18772 0.00000 L0.61466 0.50592 C0.71347 0.62322 0.79055 0.72856 0.85380 0.83088 L0.85774 0.82943 C0.84189 0.69582 0.83794 0.57417 0.83794 0.41846 L0.83794 0.00000 L1.00000 0.00000 L1.00000 1.00000 L0.82612 1.00000 L0.40312 0.49263 C0.31027 0.38137 0.22136 0.26709 0.15417 0.15886 L0.14821 0.16030 C0.15811 0.28642 0.16205 0.40662 0.16205 0.57272 L0.16205 1.00000 L0.00000 1.00000 Z"/></clipPath></defs>
+      <g clip-path="url(#finds-letter)">
+        <g class="day-art">
+          <path fill="#fff" d="M0 0H300V400H0Z"/>
+          <circle cx="150" cy="200" r="52" fill="#000"/>
+          <image href="images/finds-banana-natural.webp" x="106" y="158" width="88" height="78"/>
+          <image href="images/finds-character.png" x="251" y="320" width="39" height="39"/>
+        </g>
+        <g class="night-art">
+          <path fill="#080808" d="M0 0H300V400H0Z"/>
+          <circle cx="150" cy="200" r="52" fill="#fff"/>
+          <image href="images/finds-bottle.webp" x="129" y="137" width="42" height="113"/>
+          <image href="images/finds-character.png" x="251" y="320" width="39" height="39" style="filter:invert(1)"/>
+        </g>
+      </g>
+    </svg>
     <nav aria-label="Trash editions">
       <a class="letter-link" style="--left: 5.26042%; --width: 13.33333%" href="edities/01.html"><img class="letter-label" src="images/letter-label-text.png" alt="Trashy Text"></a>
       <a class="letter-link" style="--left: 24.94792%; --width: 11.97917%" href="edities/02.html"><img class="letter-label" src="images/letter-label-photos.png" alt="Trashy Photos"></a>

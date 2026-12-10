@@ -11,32 +11,26 @@
     body { margin: 0; background: var(--field); color: var(--ink); font: 16px/1.35 Helvetica, Arial, sans-serif; }
     [hidden] { display: none !important; }
     button { font: inherit; color: inherit; cursor: pointer; }
-    .hunt { position: relative; min-height: 100dvh; overflow: hidden; }
-    .hunt-field { position: absolute; inset: 0; }
-    .character {
-      position: absolute; left: 50%; top: 50%; width: 20px; translate: -50% -50%;
-      filter: var(--player-filter); z-index: 1;
-    }
+    .hunt { position: relative; height: 100dvh; overflow: hidden; }
+    .hunt-field { position: absolute; inset: 45px 0 56px; overflow: hidden; }
+    .character, .find { position: absolute; translate: -50% -50%; pointer-events: none; }
+    .character { width: 21px; height: auto; filter: var(--player-filter); z-index: 1; }
     .find {
-      position: absolute; left: 50%; top: 50%; width: 62px; height: 62px;
-      translate: calc(-50% + var(--east, 0px)) calc(-50% + var(--south, 0px)); border-radius: 50%;
+      width: 48px; aspect-ratio: 1; border-radius: 50%;
       background: var(--ink); display: grid; place-items: center;
     }
     .find::before {
-      content: ''; position: absolute; inset: -8%; border: 2px solid var(--ink);
+      content: ''; position: absolute; inset: -8%; border: 1px solid var(--ink);
       border-radius: 50%; animation: pulse 2s ease-in-out infinite;
     }
+    .find[data-reachable="true"]::before { border-width: 2px; }
     @keyframes pulse { 50% { transform: scale(1.17); } }
-    .find img { position: absolute; width: 91%; height: 109%; object-fit: contain; }
-    .controls {
-      position: absolute; z-index: 500; bottom: max(28px, env(safe-area-inset-bottom)); left: 12px;
-      width: min(390px, calc(100% - 24px)); padding: .8rem 1rem;
-      background: var(--field); border: 1px solid var(--ink);
+    .find img { position: absolute; width: 85%; height: 108%; object-fit: contain; }
+    #find-clock {
+      position: absolute; top: max(10px, env(safe-area-inset-top)); right: 14px;
+      font-variant-numeric: tabular-nums; font-size: 15px;
     }
-    #gent-clock { position: absolute; z-index: 500; top: 12px; right: 12px; padding: .3em .55em;
-      background: var(--field); border: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
-    .controls p { margin: 0; }
-    .controls button { margin: .55rem .35rem 0 0; background: var(--ink); color: var(--field); border: 0; padding: .5em .75em; }
+    .hint { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 14px; right: 14px; margin: 0; font-size: 14px; }
     .result {
       width: 100%; max-width: none; height: 100dvh; max-height: none;
       margin: 0; border: 0; padding: clamp(18px, 3vw, 48px);
@@ -68,15 +62,10 @@
 <body>
   <main class="hunt" aria-label="Trashy Finds">
     <div class="hunt-field" aria-hidden="true">
-      <img class="character" src="../images/finds-character.png" alt="" hidden>
-      <span class="find" hidden><img alt=""></span>
+      <img class="character" src="../images/finds-character.png" alt="">
     </div>
-    <time id="gent-clock" aria-label="Local time in Ghent"></time>
-    <div class="controls">
-      <p class="hint" id="hint" role="status">Use your location to start the hunt.</p>
-      <button id="enable-location" type="button">Enable location</button>
-      <button id="new-spot" type="button" hidden>New nearby spot</button>
-    </div>
+    <time id="find-clock"></time>
+    <p class="hint" id="hint" role="status">WASD or arrow keys to walk. E to collect.</p>
   </main>
   <dialog class="result" aria-labelledby="find-name">
     <div class="result-details">
@@ -92,6 +81,7 @@
     <img class="result-image" alt="">
     <form method="dialog"><button autofocus>Back to hunt</button></form>
   </dialog>
-  <script src="trash-finds.js?v=plain-1" defer></script>
+  <script src="../trash-clock.js" defer></script>
+  <script src="trash-finds.js?v=keyboard-1" defer></script>
 </body>
 </html>
