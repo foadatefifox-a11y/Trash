@@ -1,21 +1,15 @@
 (() => {
-  const hunt = document.querySelector('.hunt');
-  const character = document.querySelector('.character');
+  const hint = document.querySelector('#hint');
+  const enable = document.querySelector('#enable-location');
+  const newSpot = document.querySelector('#new-spot');
   const result = document.querySelector('.result');
   const resultImage = document.querySelector('.result-image');
-  const findName = document.querySelector('#find-name');
-  const findType = document.querySelector('#find-type');
-  const findSpeciality = document.querySelector('#find-speciality');
-  const findRarity = document.querySelector('#find-rarity');
-  const findPeriod = document.querySelector('#find-period');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const items = {
-    bottle: { name: 'Jupiler Bottle', type: 'glass', speciality: '−30 sanity', rarity: 'uncommon', period: 'night', x: .185, y: .28 },
-    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', x: .875, y: .43 }
+    bottle: { name: 'Jupiler Bottle', type: 'glass', speciality: '−30 sanity', rarity: 'uncommon', period: 'night', image: '../images/finds-bottle.webp' },
+    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp' }
   };
-  const finds = [...document.querySelectorAll('.find')].map(button => ({
-    ...items[button.dataset.id], id: button.dataset.id, button
-  }));
+  const captureRadius = 35;
+  const maxSpawnAccuracy = 70;
   const storageKey = 'trashy-finds-collected';
   const collected = new Set();
   try {
@@ -25,135 +19,151 @@
     }
   } catch { /* The hunt still works if browser storage is unavailable. */ }
 
+  let watch = null;
+  let map;
+  let player;
+  let marker;
+  let spawn;
+  let fix;
   let period;
-  let destination;
-  let movement = 0;
-  let previousFrame = 0;
-  let player = { x: .5, y: .86 };
+  let collectedHere = false;
+  let mapUnavailable = false;
 
-  function pinPosition(find) {
-    const bounds = hunt.getBoundingClientRect();
-    const margin = (find.button.offsetWidth / 2 + 14) / Math.max(1, bounds.width);
-    return { x: Math.max(margin, Math.min(1 - margin, find.x)), y: find.y };
+  function randomSpot([latitude, longitude]) {
+    const bearing = 2 * Math.PI * Math.random();
+    const distance = (90 + Math.random() * 100) / 6371000;
+    const rad = Math.PI / 180;
+    const lat = latitude * rad;
+    const nextLat = Math.asin(Math.sin(lat) * Math.cos(distance) + Math.cos(lat) * Math.sin(distance) * Math.cos(bearing));
+    const nextLng = longitude * rad + Math.atan2(Math.sin(bearing) * Math.sin(distance) * Math.cos(lat),
+      Math.cos(distance) - Math.sin(lat) * Math.sin(nextLat));
+    return [nextLat / rad, ((nextLng / rad + 540) % 360) - 180];
   }
 
-  function place(element, { x, y }) {
-    element.style.left = x * 100 + '%';
-    element.style.top = y * 100 + '%';
-  }
-
-  function updateFinds() {
-    const hour = new Date().getHours();
-    period = hour >= 6 && hour < 18 ? 'day' : 'night';
-    document.documentElement.dataset.period = period;
-    for (const find of finds) {
-      find.button.hidden = find.period !== period;
-      const found = collected.has(find.id);
-      find.button.dataset.found = String(found);
-      find.button.setAttribute('aria-label', (found ? 'View collected ' : 'Walk to ') + find.name);
-      if (!find.button.hidden) place(find.button, pinPosition(find));
-    }
-  }
-
-  function showFind(find) {
-    destination = null;
-    collected.add(find.id);
+  function showFind(item) {
+    collectedHere = true;
+    collected.add(item.period === 'day' ? 'banana' : 'bottle');
     try {
       localStorage.setItem(storageKey, JSON.stringify([...collected]));
     } catch { /* The current session still keeps the collection. */ }
-    findName.textContent = find.name;
-    findType.textContent = find.type;
-    findSpeciality.textContent = find.speciality;
-    findRarity.textContent = find.rarity;
-    findRarity.dataset.rarity = find.rarity;
-    findPeriod.textContent = find.period;
-    resultImage.src = find.button.querySelector('img').src;
-    resultImage.alt = find.name;
-    resultImage.dataset.id = find.id;
-    updateFinds();
+    document.querySelector('#find-name').textContent = item.name;
+    document.querySelector('#find-type').textContent = item.type;
+    document.querySelector('#find-speciality').textContent = item.speciality;
+    const rarity = document.querySelector('#find-rarity');
+    rarity.textContent = item.rarity;
+    rarity.dataset.rarity = item.rarity;
+    document.querySelector('#find-period').textContent = item.period;
+    resultImage.src = item.image;
+    resultImage.alt = item.name;
+    resultImage.dataset.id = item.period === 'day' ? 'banana' : 'bottle';
     result.showModal();
   }
 
-  function checkNearby(bounds) {
-    for (const find of finds) {
-      if (find.period !== period || collected.has(find.id)) continue;
-      const target = pinPosition(find);
-      const distance = Math.hypot((target.x - player.x) * bounds.width, (target.y - player.y) * bounds.height);
-      if (distance <= find.button.offsetWidth * .44) {
-        showFind(find);
-        return;
-      }
+  function makeMap(position) {
+    map = L.map('map').setView(position, 17);
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    tiles.on('tileerror', () => { mapUnavailable = true; });
+    tiles.on('tileload', () => { mapUnavailable = false; });
+    player = L.marker(position, {
+      zIndexOffset: 500, interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'character', html: '<img src="../images/finds-character.png" alt="">', iconSize: [42, 42], iconAnchor: [21, 21] })
+    }).addTo(map);
+  }
+
+  function updateHunt() {
+    const hour = new Date().getHours();
+    const next = hour >= 6 && hour < 18 ? 'day' : 'night';
+    if (period !== next) {
+      period = next;
+      document.documentElement.dataset.period = period;
+      marker?.remove();
+      marker = null;
+      spawn = null;
+      collectedHere = false;
+    }
+    if (!fix) return;
+    const item = items[period === 'day' ? 'banana' : 'bottle'];
+    newSpot.disabled = fix.accuracy > maxSpawnAccuracy;
+    if (!spawn && !newSpot.disabled) {
+      spawn = randomSpot(fix.position);
+      marker = L.marker(spawn, {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({ className: '', html: `<span class="find"><img src="${item.image}" alt=""></span>`,
+          iconSize: [62, 62], iconAnchor: [31, 31] })
+      }).addTo(map);
+    }
+    if (!spawn) {
+      hint.textContent = 'Waiting for a more accurate location (±' + Math.round(fix.accuracy) + ' m).';
+      return;
+    }
+    const distance = map.distance(fix.position, spawn);
+    if (!collectedHere && distance <= captureRadius && fix.accuracy <= captureRadius && !result.open) showFind(item);
+    const mapNotice = mapUnavailable ? ' Map tiles are unavailable.' : '';
+    if (collectedHere) hint.textContent = item.name + ' collected.' + mapNotice;
+    else if (distance <= captureRadius && fix.accuracy > captureRadius) {
+      hint.textContent = 'You’re close. A more accurate location is needed to collect this find (±' + Math.round(fix.accuracy) + ' m).' + mapNotice;
+    } else {
+      hint.textContent = item.name + ' · ' + Math.round(distance) + ' m away. Walk to the pulsing ring.' + mapNotice;
     }
   }
 
-  function step(now) {
-    movement = 0;
-    if (!destination || result.open) return;
-    const bounds = hunt.getBoundingClientRect();
-    const dx = (destination.x - player.x) * bounds.width;
-    const dy = (destination.y - player.y) * bounds.height;
-    const distance = Math.hypot(dx, dy);
-    const dt = previousFrame ? Math.min((now - previousFrame) / 1000, .04) : 1 / 60;
-    previousFrame = now;
-    const speed = Math.max(155, Math.min(bounds.width, bounds.height) * .48);
-    const fraction = distance ? Math.min(1, speed * dt / distance) : 1;
-    player = { x: player.x + (destination.x - player.x) * fraction, y: player.y + (destination.y - player.y) * fraction };
-    if (fraction === 1) destination = null;
-    place(character, player);
-    checkNearby(bounds);
-    if (destination) movement = requestAnimationFrame(step);
+  function onLocation({ coords }) {
+    fix = { position: [coords.latitude, coords.longitude], accuracy: coords.accuracy };
+    if (!map) makeMap(fix.position);
+    player.setLatLng(fix.position);
+    if (!map.getBounds().pad(-.18).contains(fix.position)) map.panTo(fix.position, { animate: false });
+    enable.hidden = true;
+    newSpot.hidden = false;
+    updateHunt();
   }
 
-  function walkTo(x, y) {
-    if (result.open) return;
-    destination = { x: Math.max(.035, Math.min(.965, x)), y: Math.max(.045, Math.min(.955, y)) };
-    if (reducedMotion.matches) {
-      player = destination;
-      destination = null;
-      place(character, player);
-      checkNearby(hunt.getBoundingClientRect());
-    } else if (!movement) {
-      previousFrame = 0;
-      movement = requestAnimationFrame(step);
+  function onError(error) {
+    if (error.code === 1) {
+      stopTracking();
+      hint.textContent = 'Location is blocked. Allow it in your browser’s site settings, then try again.';
+    } else {
+      hint.textContent = 'Waiting for your device to report its location. Check that location services are on.';
     }
   }
 
-  for (const find of finds) {
-    find.button.addEventListener('click', event => {
-      event.stopPropagation();
-      if (find.period !== period) return;
-      if (collected.has(find.id)) {
-        showFind(find);
-      } else {
-        const { x, y } = pinPosition(find);
-        walkTo(x, y);
-      }
+  function stopTracking() {
+    if (watch !== null) navigator.geolocation.clearWatch(watch);
+    watch = null;
+    fix = null;
+    enable.disabled = false;
+    enable.hidden = false;
+    newSpot.hidden = true;
+    hint.textContent = 'Use your location to start the hunt.';
+  }
+
+  enable.addEventListener('click', () => {
+    if (!navigator.geolocation || !window.isSecureContext) {
+      hint.textContent = 'This browser cannot share location here. Open Trashy Finds directly in your browser.';
+      return;
+    }
+    if (!window.L) {
+      hint.textContent = 'The map could not load. Reload the page and try again.';
+      return;
+    }
+    enable.disabled = true;
+    hint.textContent = 'Waiting for location access…';
+    watch = navigator.geolocation.watchPosition(onLocation, onError, {
+      enableHighAccuracy: true, maximumAge: 0, timeout: 15000
     });
-  }
-
-  hunt.addEventListener('click', event => {
-    hunt.focus({ preventScroll: true });
-    const bounds = hunt.getBoundingClientRect();
-    walkTo((event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height);
   });
-
-  const directions = {
-    ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
-    a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1]
-  };
-  document.addEventListener('keydown', event => {
-    if (result.open || event.altKey || event.ctrlKey || event.metaKey) return;
-    const direction = directions[event.key.toLowerCase()] ?? directions[event.key];
-    if (!direction) return;
-    event.preventDefault();
-    const bounds = hunt.getBoundingClientRect();
-    walkTo(player.x + direction[0] * 38 / bounds.width, player.y + direction[1] * 38 / bounds.height);
+  newSpot.addEventListener('click', () => {
+    if (!fix || fix.accuracy > maxSpawnAccuracy) return;
+    marker?.remove();
+    marker = null;
+    spawn = null;
+    collectedHere = false;
+    updateHunt();
+    map.panTo(fix.position);
   });
-
-  result.addEventListener('close', () => hunt.focus({ preventScroll: true }));
-  addEventListener('resize', updateFinds);
-  addEventListener('focus', updateFinds);
-  setInterval(updateFinds, 30000);
-  place(character, player);
-  updateFinds();
+  addEventListener('pagehide', stopTracking);
+  addEventListener('focus', updateHunt);
+  setInterval(updateHunt, 30000);
+  updateHunt();
 })();

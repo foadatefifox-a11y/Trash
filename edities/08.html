@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>trashy finds | trashiseeintrashydays</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     * { box-sizing: border-box; }
     :root { --field: #fff; --ink: #000; --player-filter: none; }
@@ -11,32 +12,28 @@
     body { margin: 0; background: var(--field); color: var(--ink); font: 16px/1.35 Helvetica, Arial, sans-serif; }
     [hidden] { display: none !important; }
     button { font: inherit; color: inherit; cursor: pointer; }
-    .hunt { position: relative; min-height: 100dvh; overflow: hidden; touch-action: manipulation; cursor: crosshair; }
-    .hunt:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-    .find, .character { position: absolute; translate: -50% -50%; }
-    .character {
-      width: clamp(44px, 8vmin, 100px); height: auto;
-      filter: var(--player-filter); pointer-events: none; z-index: 1;
-    }
+    .hunt { position: relative; min-height: 100dvh; overflow: hidden; }
+    #map { position: absolute; inset: 0; background: var(--field); }
+    .leaflet-tile-pane { filter: grayscale(1); }
+    :root[data-period="night"] .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.65); }
+    .character img { display: block; width: 100%; filter: var(--player-filter) drop-shadow(0 0 2px var(--field)); }
     .find {
-      width: clamp(74px, 17vmin, 192px); aspect-ratio: 1; border-radius: 50%;
-      border: 0; padding: 0; background: var(--ink);
-      display: grid; place-items: center; isolation: isolate;
+      position: relative; width: 100%; height: 100%; border-radius: 50%;
+      background: var(--ink); display: grid; place-items: center;
     }
     .find::before {
-      content: ''; position: absolute; inset: -7%; border: 2px solid var(--ink);
+      content: ''; position: absolute; inset: -8%; border: 2px solid var(--ink);
       border-radius: 50%; animation: pulse 2s ease-in-out infinite;
     }
     @keyframes pulse { 50% { transform: scale(1.17); } }
-    .find img { position: absolute; width: 91%; height: 115%; object-fit: contain; pointer-events: none; }
-    .find[data-id="bottle"] img { height: 121%; bottom: 1%; }
-    .find[data-found="true"]::before { animation: none; }
-    .find[data-found="true"]::after {
-      content: '✓'; position: absolute; right: 0; bottom: 0; display: grid; place-items: center;
-      width: 1.55em; aspect-ratio: 1; color: var(--field); background: var(--ink);
-      border: 1px solid var(--field); border-radius: 50%;
+    .find img { position: absolute; width: 91%; height: 109%; object-fit: contain; }
+    .controls {
+      position: absolute; z-index: 500; bottom: max(28px, env(safe-area-inset-bottom)); left: 12px;
+      width: min(390px, calc(100% - 24px)); padding: .8rem 1rem;
+      background: var(--field); border: 1px solid var(--ink);
     }
-    .hint { position: absolute; left: 3%; bottom: 2.5%; max-width: 39%; margin: 0; font-size: clamp(12px, 1.2vw, 16px); pointer-events: none; }
+    .controls p { margin: 0; }
+    .controls button { margin: .55rem .35rem 0 0; background: var(--ink); color: var(--field); border: 0; padding: .5em .75em; }
     .result {
       width: 100%; max-width: none; height: 100dvh; max-height: none;
       margin: 0; border: 0; padding: clamp(18px, 3vw, 48px);
@@ -66,11 +63,13 @@
   </style>
 </head>
 <body>
-  <main class="hunt" tabindex="0" aria-label="Trashy Finds" aria-describedby="hint">
-    <button class="find" type="button" data-id="bottle" hidden><img src="../images/finds-bottle.webp" alt=""></button>
-    <button class="find" type="button" data-id="banana" hidden><img src="../images/finds-banana.webp" alt=""></button>
-    <img class="character" src="../images/finds-character.png" alt="">
-    <p class="hint" id="hint">Tap to walk, or use the arrow keys.</p>
+  <main class="hunt" aria-label="Trashy Finds">
+    <div id="map" aria-label="Nearby trash hunt map"></div>
+    <div class="controls">
+      <p class="hint" id="hint" role="status">Use your location to start the hunt.</p>
+      <button id="enable-location" type="button">Enable location</button>
+      <button id="new-spot" type="button" hidden>New nearby spot</button>
+    </div>
   </main>
   <dialog class="result" aria-labelledby="find-name">
     <div class="result-details">
@@ -86,6 +85,7 @@
     <img class="result-image" alt="">
     <form method="dialog"><button autofocus>Back to hunt</button></form>
   </dialog>
-  <script src="trash-finds.js?v=1" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="trash-finds.js?v=gps-1" defer></script>
 </body>
 </html>
