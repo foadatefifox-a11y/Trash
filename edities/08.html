@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>trashy finds | trashiseeintrashydays</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     * { box-sizing: border-box; }
     :root { --field: #fff; --ink: #000; --player-filter: none; }
@@ -13,12 +12,14 @@
     [hidden] { display: none !important; }
     button { font: inherit; color: inherit; cursor: pointer; }
     .hunt { position: relative; min-height: 100dvh; overflow: hidden; }
-    #map { position: absolute; inset: 0; background: var(--field); }
-    .leaflet-tile-pane { filter: grayscale(1); }
-    :root[data-period="night"] .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.65); }
-    .character img { display: block; width: 100%; filter: var(--player-filter) drop-shadow(0 0 2px var(--field)); }
+    .hunt-field { position: absolute; inset: 0; }
+    .character {
+      position: absolute; left: 50%; top: 50%; width: 20px; translate: -50% -50%;
+      filter: var(--player-filter); z-index: 1;
+    }
     .find {
-      position: relative; width: 100%; height: 100%; border-radius: 50%;
+      position: absolute; left: 50%; top: 50%; width: 62px; height: 62px;
+      translate: calc(-50% + var(--east, 0px)) calc(-50% + var(--south, 0px)); border-radius: 50%;
       background: var(--ink); display: grid; place-items: center;
     }
     .find::before {
@@ -66,7 +67,10 @@
 </head>
 <body>
   <main class="hunt" aria-label="Trashy Finds">
-    <div id="map" aria-label="Nearby trash hunt map"></div>
+    <div class="hunt-field" aria-hidden="true">
+      <img class="character" src="../images/finds-character.png" alt="" hidden>
+      <span class="find" hidden><img alt=""></span>
+    </div>
     <time id="gent-clock" aria-label="Local time in Ghent"></time>
     <div class="controls">
       <p class="hint" id="hint" role="status">Use your location to start the hunt.</p>
@@ -88,7 +92,6 @@
     <img class="result-image" alt="">
     <form method="dialog"><button autofocus>Back to hunt</button></form>
   </dialog>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-  <script src="trash-finds.js?v=gent-1" defer></script>
+  <script src="trash-finds.js?v=plain-1" defer></script>
 </body>
 </html>

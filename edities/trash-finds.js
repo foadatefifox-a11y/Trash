@@ -27,9 +27,10 @@
   } catch { /* The hunt still works if browser storage is unavailable. */ }
 
   let watch = null;
-  let map;
-  let player;
-  let marker;
+  const field = document.querySelector('.hunt-field');
+  const player = document.querySelector('.character');
+  const marker = document.querySelector('.find');
+  const markerImage = marker.querySelector('img');
   let spawn;
   let spawnOrigin;
   let boundaries;
@@ -38,7 +39,6 @@
   let fix;
   let period;
   let collectedHere = false;
-  let mapUnavailable = false;
 
   function insideRing([latitude, longitude], ring) {
     let inside = false;
@@ -99,26 +99,21 @@
     result.showModal();
   }
 
-  function characterIcon() {
-    const size = Math.round(Math.max(8, Math.min(38, 20 * 1.35 ** (map.getZoom() - 17))));
-    return L.divIcon({
-      className: 'character', html: '<img src="../images/finds-character.png" alt="">',
-      iconSize: [size, size], iconAnchor: [size / 2, size / 2]
-    });
+  function offsetMeters([fromLat, fromLng], [toLat, toLng]) {
+    const metersPerDegree = 6371000 * Math.PI / 180;
+    return {
+      east: (toLng - fromLng) * metersPerDegree * Math.cos((fromLat + toLat) * Math.PI / 360),
+      south: (fromLat - toLat) * metersPerDegree
+    };
   }
 
-  function makeMap(position) {
-    map = L.map('map').setView(position, 17);
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map);
-    tiles.on('tileerror', () => { mapUnavailable = true; });
-    tiles.on('tileload', () => { mapUnavailable = false; });
-    player = L.marker(position, {
-      zIndexOffset: 500, interactive: false, keyboard: false,
-      icon: characterIcon()
-    }).addTo(map);
-    map.on('zoomend', () => player.setIcon(characterIcon()));
+  function placeMarker(offset) {
+    const rect = field.getBoundingClientRect();
+    const scale = Math.min(115,
+      Math.max(0, rect.width / 2 - 48) / Math.max(1, Math.abs(offset.east)),
+      Math.max(0, rect.height / 2 - 64) / Math.max(1, Math.abs(offset.south)));
+    marker.style.setProperty('--east', offset.east * scale + 'px');
+    marker.style.setProperty('--south', offset.south * scale + 'px');
   }
 
   function updateHunt() {
@@ -129,8 +124,7 @@
     if (period !== next) {
       period = next;
       document.documentElement.dataset.period = period;
-      marker?.remove();
-      marker = null;
+      marker.hidden = true;
       spawn = null;
       collectedHere = false;
     }
@@ -147,25 +141,24 @@
         return;
       }
       spawnOrigin = fix.position;
-      marker = L.marker(spawn, {
-        interactive: false, keyboard: false,
-        icon: L.divIcon({ className: '', html: `<span class="find"><img src="${item.image}" alt=""></span>`,
-          iconSize: [62, 62], iconAnchor: [31, 31] })
-      }).addTo(map);
+      markerImage.src = item.image;
+      marker.hidden = false;
     }
     if (!spawn) {
       hint.textContent = 'Waiting for a more accurate location (±' + Math.round(fix.accuracy) + ' m).';
       return;
     }
-    const distance = map.distance(fix.position, spawn);
-    const moved = map.distance(fix.position, spawnOrigin) >= .5;
+    const offset = offsetMeters(fix.position, spawn);
+    placeMarker(offset);
+    const distance = Math.hypot(offset.east, offset.south);
+    const movement = offsetMeters(spawnOrigin, fix.position);
+    const moved = Math.hypot(movement.east, movement.south) >= .5;
     if (!collectedHere && moved && distance <= captureRadius && fix.accuracy <= maxCaptureAccuracy && !result.open) showFind(item);
-    const mapNotice = mapUnavailable ? ' Map tiles are unavailable.' : '';
-    if (collectedHere) hint.textContent = item.name + ' collected.' + mapNotice;
+    if (collectedHere) hint.textContent = item.name + ' collected.';
     else if (distance <= captureRadius && fix.accuracy > maxCaptureAccuracy) {
-      hint.textContent = 'You’re close. A more accurate location is needed to collect this find (±' + Math.round(fix.accuracy) + ' m).' + mapNotice;
+      hint.textContent = 'You’re close. A more accurate location is needed to collect this find (±' + Math.round(fix.accuracy) + ' m).';
     } else {
-      hint.textContent = item.name + ' · ' + (distance < 10 ? distance.toFixed(1) : Math.round(distance)) + ' m away. Walk to the pulsing ring.' + mapNotice;
+      hint.textContent = item.name + ' · ' + (distance < 10 ? distance.toFixed(1) : Math.round(distance)) + ' m away. Walk to the pulsing ring.';
     }
   }
 
@@ -184,8 +177,8 @@
     const position = [coords.latitude, coords.longitude];
     if (!inGent(position)) {
       fix = null;
-      marker?.remove();
-      marker = null;
+      player.hidden = true;
+      marker.hidden = true;
       spawn = null;
       collectedHere = false;
       newSpot.hidden = true;
@@ -193,9 +186,7 @@
       return;
     }
     fix = { position, accuracy: coords.accuracy };
-    if (!map) makeMap(fix.position);
-    player.setLatLng(fix.position);
-    if (!map.getBounds().pad(-.18).contains(fix.position)) map.panTo(fix.position, { animate: false });
+    player.hidden = false;
     enable.hidden = true;
     newSpot.hidden = false;
     updateHunt();
@@ -215,6 +206,10 @@
     watch = null;
     fixSequence++;
     fix = null;
+    spawn = null;
+    collectedHere = false;
+    player.hidden = true;
+    marker.hidden = true;
     enable.disabled = false;
     enable.hidden = false;
     newSpot.hidden = true;
@@ -224,10 +219,6 @@
   enable.addEventListener('click', () => {
     if (!navigator.geolocation || !window.isSecureContext) {
       hint.textContent = 'This browser cannot share location here. Open Trashy Finds directly in your browser.';
-      return;
-    }
-    if (!window.L) {
-      hint.textContent = 'The map could not load. Reload the page and try again.';
       return;
     }
     if (!boundaryRequest) {
@@ -242,15 +233,14 @@
   });
   newSpot.addEventListener('click', () => {
     if (!fix || fix.accuracy > maxSpawnAccuracy) return;
-    marker?.remove();
-    marker = null;
+    marker.hidden = true;
     spawn = null;
     collectedHere = false;
     updateHunt();
-    map.panTo(fix.position);
   });
   addEventListener('pagehide', stopTracking);
   addEventListener('focus', updateHunt);
+  addEventListener('resize', updateHunt);
   setInterval(updateHunt, 30000);
   updateHunt();
 })();
