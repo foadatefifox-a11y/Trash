@@ -9,11 +9,10 @@
     bottle: { name: 'Jupiler Bottle', type: 'glass', speciality: '−30 sanity', rarity: 'uncommon', period: 'night', image: '../images/finds-bottle.webp' },
     banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp?v=brown' }
   };
-  const captureRadius = 1;
-  const spawnDistance = 1;
-  const boundaryURL = 'https://data.stad.gent/api/v2/catalog/datasets/stadswijken-gent/exports/geojson';
-  const maxCaptureAccuracy = 35;
-  const maxSpawnAccuracy = 70;
+  const earthRadius = 6371000;
+  const maxPlayableAccuracy = 60;
+  const preciseAccuracy = 1;
+  const firstFixTimeout = 20000;
   const storageKey = 'trashy-finds-collected';
   const collected = new Set();
   try {
@@ -23,54 +22,21 @@
     }
   } catch { /* The hunt still works if browser storage is unavailable. */ }
 
-  let watch = null;
   const field = document.querySelector('.hunt-field');
   const player = document.querySelector('.character');
   const marker = document.querySelector('.find');
   const markerImage = marker.querySelector('img');
-  let spawn;
-  let spawnOrigin;
-  let boundaries;
-  let boundaryRequest;
-  let fixSequence = 0;
+  const rounds = {};
+  let watch = null;
+  let requestId = 0;
+  let firstFixTimer;
   let fix;
   let period;
   let canCollect = false;
-  let collectedHere = false;
-  const rounds = {};
 
-  function insideRing([latitude, longitude], ring) {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [x, y] = ring[i];
-      const [otherX, otherY] = ring[j];
-      if ((y > latitude) !== (otherY > latitude) &&
-          longitude < (otherX - x) * (latitude - y) / (otherY - y) + x) inside = !inside;
-    }
-    return inside;
-  }
-
-  function inGent(position) {
-    return boundaries.some(([outer, ...holes]) =>
-      insideRing(position, outer) && !holes.some(ring => insideRing(position, ring)));
-  }
-
-  async function loadBoundaries() {
-    const response = await fetch(boundaryURL);
-    if (!response.ok) throw new Error('Ghent boundary data could not load');
-    const data = await response.json();
-    const polygons = data.features.flatMap(({ geometry }) => {
-      if (geometry?.type === 'MultiPolygon') return geometry.coordinates;
-      if (geometry?.type === 'Polygon') return [geometry.coordinates];
-      return [];
-    });
-    if (!polygons.length) throw new Error('Ghent boundary data contained no polygons');
-    return polygons;
-  }
-
-  function randomSpot([latitude, longitude]) {
+  function randomSpot([latitude, longitude], meters) {
     const bearing = 2 * Math.PI * Math.random();
-    const distance = spawnDistance / 6371000;
+    const distance = meters / earthRadius;
     const rad = Math.PI / 180;
     const lat = latitude * rad;
     const nextLat = Math.asin(Math.sin(lat) * Math.cos(distance) + Math.cos(lat) * Math.sin(distance) * Math.cos(bearing));
@@ -79,8 +45,22 @@
     return [nextLat / rad, ((nextLng / rad + 540) % 360) - 180];
   }
 
+  function startRound({ position, accuracy }) {
+    const precise = accuracy <= preciseAccuracy;
+    const spawnDistance = precise ? 1 : Math.max(8, Math.ceil(accuracy * 2.5));
+    const pickupRadius = precise ? 1 : Math.max(3, Math.ceil(accuracy * 1.25));
+    return {
+      origin: position,
+      target: randomSpot(position, spawnDistance),
+      pickupRadius,
+      maxAccuracy: precise ? preciseAccuracy : Math.min(maxPlayableAccuracy, accuracy * 1.5),
+      minimumMovement: precise ? .5 : Math.max(1, pickupRadius / 2),
+      collected: false
+    };
+  }
+
   function showFind(item) {
-    collectedHere = true;
+    rounds[period].collected = true;
     collected.add(item.period === 'day' ? 'banana' : 'bottle');
     try {
       localStorage.setItem(storageKey, JSON.stringify([...collected]));
@@ -99,9 +79,10 @@
   }
 
   function offsetMeters([fromLat, fromLng], [toLat, toLng]) {
-    const metersPerDegree = 6371000 * Math.PI / 180;
+    const metersPerDegree = earthRadius * Math.PI / 180;
+    const lngDelta = ((toLng - fromLng + 540) % 360) - 180;
     return {
-      east: (toLng - fromLng) * metersPerDegree * Math.cos((fromLat + toLat) * Math.PI / 360),
+      east: lngDelta * metersPerDegree * Math.cos((fromLat + toLat) * Math.PI / 360),
       south: (fromLat - toLat) * metersPerDegree
     };
   }
@@ -119,118 +100,116 @@
     canCollect = false;
     if (!fix || !period) return;
     const item = items[period === 'day' ? 'banana' : 'bottle'];
-    newSpot.disabled = fix.accuracy > maxSpawnAccuracy;
-    if (!spawn && !newSpot.disabled) {
-      for (let attempt = 0; attempt < 16 && !spawn; attempt++) {
-        const candidate = randomSpot(fix.position);
-        if (inGent(candidate)) spawn = candidate;
-      }
-      if (!spawn) {
-        hint.textContent = 'Walk farther inside Ghent to find a spot.';
-        return;
-      }
-      spawnOrigin = fix.position;
-    }
-    if (!spawn) {
-      hint.textContent = 'Waiting for a more accurate location (±' + Math.round(fix.accuracy) + ' m).';
+    newSpot.disabled = fix.accuracy > maxPlayableAccuracy;
+    if (rounds[period]?.collected) {
+      marker.hidden = true;
+      hint.textContent = item.name + ' collected.';
       return;
     }
-    markerImage.src = item.image;
-    marker.hidden = collectedHere;
-    const offset = offsetMeters(fix.position, spawn);
-    placeMarker(offset);
+    if (fix.accuracy > maxPlayableAccuracy) {
+      marker.hidden = true;
+      hint.textContent = 'Location accuracy is ±' + Math.ceil(fix.accuracy) +
+        ' m. Waiting for an estimate within ' + maxPlayableAccuracy + ' m so the hunt can track your movement.';
+      return;
+    }
+
+    const round = rounds[period] ??= startRound(fix);
+    const offset = offsetMeters(fix.position, round.target);
     const distance = Math.hypot(offset.east, offset.south);
-    const movement = offsetMeters(spawnOrigin, fix.position);
-    const moved = Math.hypot(movement.east, movement.south) >= .5;
-    canCollect = !collectedHere && moved && distance <= captureRadius && fix.accuracy <= maxCaptureAccuracy;
-    if (collectedHere) hint.textContent = item.name + ' collected.';
-    else if (canCollect) hint.textContent = 'Press E to collect ' + item.name + '.';
-    else if (distance <= captureRadius && fix.accuracy > maxCaptureAccuracy) {
-      hint.textContent = 'You’re close. A more accurate location is needed to collect this find (±' + Math.round(fix.accuracy) + ' m).';
+    const movement = offsetMeters(round.origin, fix.position);
+    const moved = Math.hypot(movement.east, movement.south) >= round.minimumMovement;
+    markerImage.src = item.image;
+    marker.hidden = false;
+    placeMarker(offset);
+    canCollect = moved && distance <= round.pickupRadius && fix.accuracy <= round.maxAccuracy;
+    if (canCollect) {
+      hint.textContent = 'Press E to collect ' + item.name + '.';
+    } else if (distance <= round.pickupRadius && fix.accuracy > round.maxAccuracy) {
+      hint.textContent = 'Location accuracy is ±' + Math.ceil(fix.accuracy) +
+        ' m. Waiting for a more precise estimate for this spot. You can choose New nearby spot to use your current accuracy.';
     } else {
-      hint.textContent = item.name + ' · ' + (distance < 10 ? distance.toFixed(1) : Math.round(distance)) + ' m away. Walk to the pulsing ring.';
+      const shownDistance = distance < 10 ? distance.toFixed(1) : Math.round(distance);
+      hint.textContent = item.name + ' · ' + shownDistance + ' m away. Walk toward the pulsing ring.';
     }
   }
 
-  async function onLocation({ coords }) {
-    const sequence = ++fixSequence;
-    try {
-      boundaries = await boundaryRequest;
-    } catch {
-      if (sequence !== fixSequence) return;
-      stopTracking();
-      boundaryRequest = null;
-      hint.textContent = 'Could not load the Ghent boundary. Try enabling location again.';
+  function stopTracking() {
+    requestId++;
+    clearTimeout(firstFixTimer);
+    if (watch !== null) navigator.geolocation.clearWatch(watch);
+    watch = null;
+    fix = null;
+    canCollect = false;
+    player.hidden = true;
+    marker.hidden = true;
+    enable.disabled = false;
+    enable.hidden = false;
+    newSpot.hidden = true;
+  }
+
+  function failLocation(message) {
+    stopTracking();
+    hint.textContent = message;
+  }
+
+  function onLocation({ coords }) {
+    const { latitude, longitude, accuracy } = coords;
+    if (![latitude, longitude, accuracy].every(Number.isFinite) || accuracy < 0) {
+      failLocation('Your device could not provide a usable location. Click Enable location to try again.');
       return;
     }
-    if (sequence !== fixSequence) return;
-    const position = [coords.latitude, coords.longitude];
-    if (!inGent(position)) {
-      fix = null;
-      canCollect = false;
-      player.hidden = true;
-      marker.hidden = true;
-      spawn = null;
-      collectedHere = false;
-      newSpot.hidden = true;
-      hint.textContent = 'Trashy Finds is only available in Ghent.';
-      return;
-    }
-    fix = { position, accuracy: coords.accuracy };
+    clearTimeout(firstFixTimer);
+    fix = { position: [latitude, longitude], accuracy };
     player.hidden = false;
     enable.hidden = true;
     newSpot.hidden = false;
     updateHunt();
   }
 
-  function onError(error) {
-    if (error.code === 1) {
-      stopTracking();
-      hint.textContent = 'Location is blocked. Allow it in your browser’s site settings, then try again.';
+  function onError({ code }) {
+    if (code === 1) {
+      failLocation('Location access was denied. Allow it in your browser’s site settings, then click Enable location again.');
+    } else if (code === 3) {
+      failLocation('The location request timed out. Click Enable location to try again.');
     } else {
-      hint.textContent = 'Waiting for your device to report its location. Check that location services are on.';
+      failLocation('Your device could not determine its location. Check that location services are on, then click Enable location again.');
     }
-  }
-
-  function stopTracking() {
-    if (watch !== null) navigator.geolocation.clearWatch(watch);
-    watch = null;
-    fixSequence++;
-    fix = null;
-    canCollect = false;
-    spawn = null;
-    collectedHere = false;
-    player.hidden = true;
-    marker.hidden = true;
-    enable.disabled = false;
-    enable.hidden = false;
-    newSpot.hidden = true;
-    hint.textContent = 'Use your location to start the hunt.';
   }
 
   enable.addEventListener('click', () => {
+    stopTracking();
+    hint.textContent = 'Waiting for location…';
     if (!navigator.geolocation || !window.isSecureContext) {
-      hint.textContent = 'This browser cannot share location here. Open Trashy Finds directly in your browser.';
+      failLocation('Location is unavailable here. Open Trashy Finds directly in a browser using HTTPS, then try again.');
       return;
     }
-    if (!boundaryRequest) {
-      boundaryRequest = loadBoundaries();
-      boundaryRequest.catch(() => {});
-    }
     enable.disabled = true;
-    hint.textContent = 'Waiting for location access…';
-    watch = navigator.geolocation.watchPosition(onLocation, onError, {
-      enableHighAccuracy: true, maximumAge: 0, timeout: 15000
-    });
+    const id = requestId;
+    firstFixTimer = setTimeout(() => {
+      if (id === requestId) onError({ code: 3 });
+    }, firstFixTimeout);
+    try {
+      const handle = navigator.geolocation.watchPosition(
+        position => { if (id === requestId) onLocation(position); },
+        error => { if (id === requestId) onError(error); },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+      if (id === requestId) watch = handle;
+      else navigator.geolocation.clearWatch(handle);
+    } catch (error) {
+      onError({ code: error.name === 'SecurityError' ? 1 : 2 });
+    }
   });
+
   newSpot.addEventListener('click', () => {
-    if (!fix || fix.accuracy > maxSpawnAccuracy) return;
-    marker.hidden = true;
-    spawn = null;
-    collectedHere = false;
+    if (!fix || fix.accuracy > maxPlayableAccuracy) return;
+    delete rounds[period];
     updateHunt();
   });
-  addEventListener('pagehide', stopTracking);
+  addEventListener('pagehide', () => {
+    stopTracking();
+    hint.textContent = 'Enable location, then walk with your laptop to the find.';
+  });
   addEventListener('focus', updateHunt);
   addEventListener('resize', updateHunt);
   document.addEventListener('keydown', event => {
@@ -243,11 +222,9 @@
     clock.textContent = time;
     clock.dateTime = time;
     if (period === next) return;
-    if (period) rounds[period] = { spawn, spawnOrigin, collectedHere };
     period = next;
     document.documentElement.dataset.period = period;
     marker.hidden = true;
-    ({ spawn = null, spawnOrigin = null, collectedHere = false } = rounds[period] ?? {});
     updateHunt();
   });
 })();
