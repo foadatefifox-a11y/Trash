@@ -135,11 +135,11 @@
         if (timeline.hasPointerCapture(id)) timeline.releasePointerCapture(id);
       }
       ad.showModal();
+      queuePullback();
     }
 
     ad.addEventListener('close', () => {
       timeline.focus({ preventScroll: true });
-      queuePullback(1100);
     });
     function scrollLimit() {
       return timeline.scrollWidth - timeline.clientWidth;
@@ -148,9 +148,9 @@
       const limit = scrollLimit();
       return limit > 0 ? Math.max(0, Math.min(1, timeline.scrollLeft / limit)) : 0;
     }
-    function queuePullback(delay) {
+    function queuePullback() {
       clearTimeout(pullback);
-      if (ad.open || touch || timeline.scrollLeft <= 0) return;
+      if (touch || timeline.scrollLeft <= 0) return;
       const atEnd = timeline.scrollLeft >= scrollLimit() - 2;
       pullback = setTimeout(() => {
         const from = timeline.scrollLeft;
@@ -167,7 +167,7 @@
           if (progress < 1) reboundFrame = requestAnimationFrame(rebound);
         }
         reboundFrame = requestAnimationFrame(rebound);
-      }, delay ?? (atEnd ? 1000 : 280));
+      }, atEnd ? 1000 : 280);
     }
     function moveTimeline(delta) {
       if (ad.open) return;
