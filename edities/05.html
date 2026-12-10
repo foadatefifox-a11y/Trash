@@ -8,7 +8,7 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #000; color: #fff; font: 600 16px/1.2 Arial, sans-serif; }
-    .timeline { height: 100dvh; overflow: auto hidden; overscroll-behavior-x: contain; }
+    .timeline { height: 100dvh; overflow: auto hidden; overscroll-behavior-x: contain; touch-action: pan-y pinch-zoom; }
     .track {
       --hours: 168; --step: max(120px, 36.3vw); --start: 27.91vw; --first: 63.19vw;
       --end: calc(var(--first) + (var(--hours) - 1) * var(--step));
@@ -76,21 +76,70 @@
     }
     timeline.addEventListener('scroll', revealAtEnd, { passive: true });
     addEventListener('resize', revealAtEnd);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let remainder = 0;
+    let pullback;
+    let touch;
+    function scrollLimit() {
+      return timeline.scrollWidth - timeline.clientWidth;
+    }
+    function resistance() {
+      const limit = scrollLimit();
+      return limit > 0 ? Math.max(0, Math.min(1, (timeline.scrollLeft / limit - .55) / .45)) : 0;
+    }
+    function moveTimeline(delta) {
+      clearTimeout(pullback);
+      const strength = resistance();
+      const distance = delta * (delta > 0 ? 1 - .84 * strength ** 1.6 : 1);
+      const total = distance + remainder;
+      const pixels = Math.trunc(total);
+      const before = timeline.scrollLeft;
+      timeline.scrollLeft += pixels;
+      remainder = timeline.scrollLeft - before === pixels ? total - pixels : 0;
+      if (delta > 0 && strength > 0 && !reducedMotion.matches) {
+        pullback = setTimeout(() => {
+          if (timeline.scrollLeft >= scrollLimit() - 2 || touch) return;
+          timeline.scrollBy({ left: -Math.round(34 * strength ** 2), behavior: 'instant' });
+          remainder = 0;
+        }, 240);
+      }
+    }
     timeline.addEventListener('wheel', event => {
-      if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      if (event.ctrlKey || !event.cancelable) return;
+      const delta = Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? timeline.clientWidth : 1;
       event.preventDefault();
-      timeline.scrollLeft += event.deltaY * unit;
+      moveTimeline(delta * unit);
     }, { passive: false });
+    timeline.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch' || !event.isPrimary) return;
+      touch = { id: event.pointerId, x: event.clientX };
+      timeline.setPointerCapture(event.pointerId);
+    });
+    timeline.addEventListener('pointermove', event => {
+      if (touch?.id !== event.pointerId) return;
+      const delta = touch.x - event.clientX;
+      touch.x = event.clientX;
+      if (delta) moveTimeline(delta);
+    });
+    function endTouch(event) {
+      if (touch?.id === event.pointerId) touch = null;
+    }
+    timeline.addEventListener('pointerup', endTouch);
+    timeline.addEventListener('pointercancel', endTouch);
+    timeline.addEventListener('lostpointercapture', endTouch);
     timeline.addEventListener('keydown', event => {
       const distance = timeline.clientWidth;
       const offsets = { ArrowRight: distance * .25, ArrowLeft: -distance * .25, PageDown: distance, PageUp: -distance };
       if (event.key === 'End' || event.key === 'Home') {
         event.preventDefault();
+        clearTimeout(pullback);
+        remainder = 0;
         timeline.scrollLeft = event.key === 'End' ? timeline.scrollWidth : 0;
       } else if (Object.hasOwn(offsets, event.key)) {
         event.preventDefault();
-        timeline.scrollLeft += offsets[event.key];
+        moveTimeline(offsets[event.key]);
       }
     });
     revealAtEnd();
