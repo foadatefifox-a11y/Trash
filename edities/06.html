@@ -33,6 +33,7 @@
       transform: translate(-50%, calc(-100% - clamp(29px, 3cqw, 50px))); box-shadow: 0 2px 8px #000a;
       pointer-events: none;
     }
+    figure.below-pin { transform: translate(-50%, clamp(14px, 1.5cqw, 26px)); }
     figure img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
     figcaption {
       position: absolute; inset: auto 0 0; padding: 1.1em .2em .45em;
@@ -78,6 +79,14 @@
       pin,
       photo: document.getElementById(pin.getAttribute('aria-controls'))
     }));
+    function placePhotos() {
+      for (const { pin, photo } of locations) {
+        if (photo.hidden) continue;
+        photo.classList.remove('below-pin');
+        photo.classList.toggle('below-pin', photo.getBoundingClientRect().top < pin.closest('.layout').getBoundingClientRect().top);
+      }
+    }
+    addEventListener('resize', placePhotos);
     for (const location of locations) {
       const { pin, photo } = location;
       for (const axis of ['--x', '--y']) {
@@ -90,6 +99,7 @@
           item.pin.setAttribute('aria-pressed', String(selected));
           item.photo.hidden = !selected;
         }
+        placePhotos();
       });
     }
   </script>
