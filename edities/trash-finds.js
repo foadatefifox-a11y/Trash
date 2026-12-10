@@ -89,16 +89,17 @@
     };
   }
 
-  function placeMarker(offset) {
-    const rect = field.getBoundingClientRect();
-    const pixelsPerMeter = 80;
-    const maxX = Math.max(0, rect.width / 2 - 48);
-    const maxY = Math.max(0, rect.height / 2 - 64);
-    const scale = Math.min(pixelsPerMeter,
-      offset.east ? maxX / Math.abs(offset.east) : Infinity,
-      offset.south ? maxY / Math.abs(offset.south) : Infinity);
-    marker.style.setProperty('--east', offset.east * scale + 'px');
-    marker.style.setProperty('--south', offset.south * scale + 'px');
+  function placeScene(round, position) {
+    const { width, height } = field.getBoundingClientRect();
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const scale = Math.min(80, width * .18, height * .18);
+    const target = offsetMeters(round.origin, round.target);
+    const current = offsetMeters(round.origin, position);
+    field.style.setProperty('--find-x', centerX + target.east * scale + 'px');
+    field.style.setProperty('--find-y', centerY + target.south * scale + 'px');
+    player.style.left = Math.max(32, Math.min(width - 32, centerX + current.east * scale)) + 'px';
+    player.style.top = Math.max(32, Math.min(height - 32, centerY + current.south * scale)) + 'px';
   }
 
   function updateHunt() {
@@ -107,6 +108,7 @@
     if (!fix || !period) return;
     const item = items[period === 'day' ? 'banana' : 'bottle'];
     const round = rounds[period] ??= startRound(fix);
+    placeScene(round, fix.position);
     if (round.collected) {
       marker.hidden = true;
       hint.textContent = item.name + ' collected.';
@@ -116,11 +118,10 @@
     const distance = Math.hypot(offset.east, offset.south);
     markerImage.src = item.image;
     marker.hidden = false;
-    placeMarker(offset);
     const shownDistance = distance < 10 ? distance.toFixed(1) : Math.round(distance);
     const description = item.name + ' · ' + shownDistance + ' m away.';
     if (locationInterrupted || performance.now() - fix.receivedAt >= updateTimeout) {
-      hint.textContent = description + ' Location updates have stopped. Waiting for a fresh reading from your laptop.';
+      hint.textContent = description + ' Waiting for a fresh location reading.';
       return;
     }
 
@@ -128,15 +129,14 @@
     const toward = movement.east * round.heading.east + movement.south * round.heading.south;
     const noise = Math.hypot(round.originAccuracy, fix.accuracy);
     const minimumMovement = Math.max(.25, .07 * noise);
-    const pickupRadius = Math.min(20, Math.max(1, fix.accuracy));
+    const pickupRadius = Math.max(1, Math.min(2, fix.accuracy * .25));
     const later = fix.number > round.originReading;
     canCollect = later && toward >= minimumMovement && distance <= pickupRadius;
     collect.hidden = !canCollect;
     if (canCollect) {
       hint.textContent = description;
     } else if (noise > 5 && (!later || toward < minimumMovement)) {
-      hint.textContent = description + ' Location accuracy is ±' + Math.ceil(fix.accuracy) +
-        ' m. Waiting for a reading that shows you moved toward the ring.';
+      hint.textContent = description + ' Location is too rough to detect your steps (±' + Math.ceil(fix.accuracy) + ' m).';
     } else {
       hint.textContent = description + ' Walk toward the pulsing ring.';
     }
@@ -156,6 +156,9 @@
     enable.hidden = false;
     collect.hidden = true;
     locationInterrupted = false;
+    delete field.dataset.active;
+    field.style.removeProperty('--find-x');
+    field.style.removeProperty('--find-y');
   }
 
   function failLocation(message) {
@@ -175,6 +178,7 @@
     fix = { position: [latitude, longitude], accuracy, number: ++readingNumber, receivedAt: performance.now() };
     staleTimer = setTimeout(() => { locationInterrupted = true; updateHunt(); }, updateTimeout);
     player.hidden = false;
+    field.dataset.active = 'true';
     enable.hidden = true;
     updateHunt();
   }
@@ -219,7 +223,7 @@
 
   addEventListener('pagehide', () => {
     stopTracking();
-    hint.textContent = 'Enable location, then walk with your laptop to the find.';
+    hint.textContent = '';
   });
   addEventListener('focus', updateHunt);
   addEventListener('resize', updateHunt);

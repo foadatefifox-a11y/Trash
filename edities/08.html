@@ -12,31 +12,40 @@
     [hidden] { display: none !important; }
     button { font: inherit; color: inherit; cursor: pointer; }
     .hunt { position: relative; min-height: 100dvh; overflow: hidden; }
-    .hunt-field { position: absolute; inset: 0; }
+    .hunt-field { --art-height: 48px; position: absolute; inset: 0; }
     .character {
-      position: absolute; left: 50%; top: 50%; width: 20px; translate: -50% -50%;
-      filter: var(--player-filter); z-index: 1;
+      position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+      height: var(--art-height); width: auto; filter: var(--player-filter);
+      z-index: 1; pointer-events: none;
     }
     .find {
-      position: absolute; left: 50%; top: 50%; width: 62px; height: 62px;
-      translate: calc(-50% + var(--east, 0px)) calc(-50% + var(--south, 0px)); border-radius: 50%;
-      background: var(--ink); display: grid; place-items: center;
+      position: absolute; left: var(--find-x, 50%); top: var(--find-y, 50%);
+      width: 68px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+      background: var(--ink); display: grid; place-items: center; pointer-events: none;
     }
     .find::before {
       content: ''; position: absolute; inset: -8%; border: 2px solid var(--ink);
       border-radius: 50%; animation: pulse 2s ease-in-out infinite;
     }
     @keyframes pulse { 50% { transform: scale(1.17); } }
-    .find img { position: absolute; width: 91%; height: 109%; object-fit: contain; }
-    .controls {
-      position: absolute; z-index: 500; bottom: max(28px, env(safe-area-inset-bottom)); left: 12px;
-      width: min(390px, calc(100% - 24px)); padding: .8rem 1rem;
-      background: var(--field); border: 1px solid var(--ink);
+    .find img { display: block; height: var(--art-height); width: auto; }
+    #enable-location {
+      position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+      white-space: nowrap;
     }
+    #enable-location, #collect-find {
+      padding: .35em .75em; border: 1px solid currentColor; background: var(--field);
+    }
+    .find-actions {
+      position: absolute; left: var(--find-x, 50%); top: var(--find-y, 50%);
+      translate: -50% 30px; z-index: 2;
+      width: min(230px, calc(100vw - 24px)); text-align: center;
+    }
+    .hunt-field[data-active="true"] .find-actions { translate: -50% 47px; }
+    .find-actions p { margin: .25em 0; font-size: 13px; }
+    .find-actions p:empty { display: none; }
     #find-clock { position: absolute; z-index: 500; top: 12px; right: 12px; padding: .3em .55em;
       background: var(--field); border: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
-    .controls p { margin: 0; }
-    .controls button { margin: .55rem .35rem 0 0; background: var(--ink); color: var(--field); border: 0; padding: .5em .75em; }
     .result {
       width: 100%; max-width: none; height: 100dvh; max-height: none;
       margin: 0; border: 0; padding: clamp(18px, 3vw, 48px);
@@ -67,16 +76,16 @@
 </head>
 <body>
   <main class="hunt" aria-label="Trashy Finds">
-    <div class="hunt-field" aria-hidden="true">
+    <div class="hunt-field">
       <img class="character" src="../images/finds-character.png" alt="" hidden>
       <span class="find" hidden><img alt=""></span>
+      <button id="enable-location" type="button">Enable location</button>
+      <div class="find-actions">
+        <button id="collect-find" type="button" hidden>Collect</button>
+        <p id="hint" role="status"></p>
+      </div>
     </div>
     <time id="find-clock"></time>
-    <div class="controls">
-      <p class="hint" id="hint" role="status">Enable location, then walk with your laptop to the find.</p>
-      <button id="enable-location" type="button">Enable Location</button>
-      <button id="collect-find" type="button" hidden>Collect</button>
-    </div>
   </main>
   <dialog class="result" aria-labelledby="find-name">
     <div class="result-details">
@@ -93,6 +102,6 @@
     <form method="dialog"><button autofocus>Back to hunt</button></form>
   </dialog>
   <script src="../trash-clock.js" defer></script>
-  <script src="trash-finds.js?v=walk-collect-1" defer></script>
+  <script src="trash-finds.js?v=walk-collect-2" defer></script>
 </body>
 </html>
