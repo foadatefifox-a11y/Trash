@@ -8,18 +8,18 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #000; color: #fff; font: 16px/1.35 Helvetica, Arial, sans-serif; }
-    .layout { position: relative; width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; overflow: hidden; }
+    .layout { position: relative; width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; }
     .map-art {
-      position: absolute; left: -10%; top: -32%; height: auto; width: 88.6%;
+      position: absolute; left: -46.7%; top: -74.7%; height: auto; width: 121.38%;
       transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%);
       pointer-events: none;
     }
     .pin {
       position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
-      display: grid; place-items: center; width: clamp(18px, 1.55vw, 27px); aspect-ratio: 1;
+      display: grid; place-items: center; width: clamp(23px, 2.12cqw, 37px); aspect-ratio: 1;
       padding: 0; border: 0; background: transparent; cursor: pointer;
     }
-    .pin img { display: block; position: absolute; bottom: 50%; width: auto; height: 138%; pointer-events: none; }
+    .pin img { display: block; position: absolute; bottom: 50%; width: auto; height: 138%; }
     .pin::after {
       content: ''; width: 42%; aspect-ratio: 1; border-radius: 50%; background: #ff3948;
       box-shadow: 0 0 7px 2px #f32936; animation: flash 1.8s ease-in-out infinite alternate;
@@ -30,7 +30,7 @@
     @keyframes flash { from { opacity: .42; } to { opacity: 1; } }
     figure {
       position: absolute; z-index: 1; margin: 0; width: 14.5%; left: var(--x); top: var(--y);
-      transform: translate(-50%, calc(-100% - 23px)); box-shadow: 0 2px 8px #000a;
+      transform: translate(-50%, calc(-100% - clamp(29px, 3cqw, 50px))); box-shadow: 0 2px 8px #000a;
       pointer-events: none;
     }
     figure img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
@@ -42,8 +42,8 @@
     @media (max-width: 650px) and (orientation: portrait) {
       .layout { width: 230vw; flex: none; }
       body { display: flex; justify-content: center; align-items: center; overflow-x: hidden; }
-      .layout { translate: -13%; }
-      .pin { width: 20px; }
+      .layout { translate: -5.7%; }
+      .pin { width: 27px; }
       figure { width: 15.5%; }
     }
     @media (prefers-reduced-motion: reduce) { .pin::after { animation: none; } }
@@ -53,9 +53,9 @@
   <main class="layout" aria-label="Trashy Locations">
     <img class="map-art" src="../images/locations-map.webp" alt="White street map of Ghent">
     <section aria-label="Photo locations">
-      <button class="pin" type="button" style="--x:64.2%;--y:45.7%" aria-label="51.0461° N, 3.7158° E" aria-controls="paper" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
-      <button class="pin" type="button" style="--x:64%;--y:43%" aria-label="51.04661° N, 3.72079° E" aria-controls="bottle" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
-      <button class="pin" type="button" style="--x:66%;--y:48.6%" aria-label="Approximately 51.0429° N, 3.7111° E" aria-controls="plastic" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
+      <button class="pin" type="button" style="--x:54.95%;--y:31.75%" aria-label="51.0461° N, 3.7158° E" aria-controls="paper" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
+      <button class="pin" type="button" style="--x:54.68%;--y:28.05%" aria-label="51.04661° N, 3.72079° E" aria-controls="bottle" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
+      <button class="pin" type="button" style="--x:57.42%;--y:35.72%" aria-label="Approximately 51.0429° N, 3.7111° E" aria-controls="plastic" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
     </section>
     <section aria-live="polite">
       <figure id="paper" hidden>
