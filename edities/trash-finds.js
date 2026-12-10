@@ -33,6 +33,8 @@
   let locationInterrupted = false;
   let readingNumber = 0;
   let fix;
+  let pendingFix;
+  let lastTimestamp = -Infinity;
   let period;
   let canCollect = false;
 
@@ -149,6 +151,8 @@
     if (watch !== null) navigator.geolocation.clearWatch(watch);
     watch = null;
     fix = null;
+    pendingFix = null;
+    lastTimestamp = -Infinity;
     canCollect = false;
     player.hidden = true;
     marker.hidden = true;
@@ -166,16 +170,46 @@
     hint.textContent = message;
   }
 
-  function onLocation({ coords }) {
+  function stableReading(reading) {
+    if (!fix) return reading;
+
+    const noise = Math.max(reading.accuracy, fix.accuracy);
+    const deadZone = Math.max(.18, Math.min(.5, noise * .05));
+    const offset = offsetMeters(fix.position, reading.position);
+    const distance = Math.hypot(offset.east, offset.south);
+    if (distance <= deadZone) {
+      pendingFix = null;
+      return { ...fix, accuracy: reading.accuracy, receivedAt: reading.receivedAt };
+    }
+
+    const needsConfirmation = noise > 4 || distance > Math.max(1.5, noise * .3);
+    if (needsConfirmation) {
+      const gap = pendingFix && offsetMeters(pendingFix.position, reading.position);
+      const agreement = Math.max(.7, Math.min(1.5, noise * .15));
+      if (!gap || Math.hypot(gap.east, gap.south) > agreement) {
+        pendingFix = reading;
+        return { ...fix, receivedAt: reading.receivedAt };
+      }
+    }
+
+    pendingFix = null;
+    return reading;
+  }
+
+  function onLocation({ coords, timestamp }) {
     const { latitude, longitude, accuracy } = coords;
     if (![latitude, longitude, accuracy].every(Number.isFinite) || accuracy < 0) {
       failLocation('Your device could not provide a usable location. Click Enable location to try again.');
       return;
     }
+    if (Number.isFinite(timestamp)) {
+      if (timestamp <= lastTimestamp) return;
+      lastTimestamp = timestamp;
+    }
     clearTimeout(firstFixTimer);
     clearTimeout(staleTimer);
     locationInterrupted = false;
-    fix = { position: [latitude, longitude], accuracy, number: ++readingNumber, receivedAt: performance.now() };
+    fix = stableReading({ position: [latitude, longitude], accuracy, number: ++readingNumber, receivedAt: performance.now() });
     staleTimer = setTimeout(() => { locationInterrupted = true; updateHunt(); }, updateTimeout);
     player.hidden = false;
     field.dataset.active = 'true';

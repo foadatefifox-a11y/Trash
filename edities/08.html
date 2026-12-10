@@ -17,6 +17,7 @@
       position: absolute; left: 50%; top: 50%; translate: -50% -50%;
       height: var(--art-height); width: auto; filter: var(--player-filter);
       z-index: 1; pointer-events: none;
+      transition: left 180ms ease-out, top 180ms ease-out;
     }
     .find {
       position: absolute; left: var(--find-x, 50%); top: var(--find-y, 50%);
@@ -42,8 +43,10 @@
       width: min(230px, calc(100vw - 24px)); text-align: center;
     }
     .hunt-field[data-active="true"] .find-actions { translate: -50% 47px; }
-    .find-actions p { margin: .25em 0; font-size: 13px; }
-    .find-actions p:empty { display: none; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
     #find-clock { position: absolute; z-index: 500; top: 12px; right: 12px; padding: .3em .55em;
       background: var(--field); border: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
     .result {
@@ -71,7 +74,10 @@
       .result-image[data-id="banana"] { width: min(75vw, 56dvh); }
       .result form { bottom: max(4%, env(safe-area-inset-bottom)); }
     }
-    @media (prefers-reduced-motion: reduce) { .find::before { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .find::before { animation: none; }
+      .character { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -82,7 +88,7 @@
       <button id="enable-location" type="button">Enable location</button>
       <div class="find-actions">
         <button id="collect-find" type="button" hidden>Collect</button>
-        <p id="hint" role="status"></p>
+        <p id="hint" class="sr-only" role="status"></p>
       </div>
     </div>
     <time id="find-clock"></time>
@@ -102,6 +108,6 @@
     <form method="dialog"><button autofocus>Back to hunt</button></form>
   </dialog>
   <script src="../trash-clock.js" defer></script>
-  <script src="trash-finds.js?v=walk-collect-2" defer></script>
+  <script src="trash-finds.js?v=walk-collect-3" defer></script>
 </body>
 </html>
