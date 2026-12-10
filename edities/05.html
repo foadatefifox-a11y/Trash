@@ -39,6 +39,18 @@
     .hour { position: absolute; top: 46.7%; translate: -50% 0; text-align: center; white-space: nowrap; font: 700 clamp(12px, 2.73dvh, 24px)/1 Helvetica, Arial, sans-serif; }
     .hour::after { content: ''; position: absolute; left: 50%; top: calc(5.25dvh + .5em); translate: -50% -50%; width: clamp(10px, 3.55dvh, 28px); aspect-ratio: 1; background: #fff; border-radius: 50%; }
     @media (max-width: 500px) { .fresh, .incense { left: 16vw; } }
+    .time-ad {
+      width: min(430px, calc(100vw - 32px)); padding: clamp(20px, 5vw, 36px);
+      border: 3px solid #111; box-shadow: 7px 7px 0 #111;
+      background: var(--ad-color, #ffdb4d); color: #141414;
+    }
+    .time-ad::backdrop { background: #000a; }
+    .time-ad header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .time-ad small { font: 700 12px/1 monospace; text-transform: uppercase; }
+    .time-ad h2 { font-size: clamp(30px, 7vw, 53px); line-height: .96; letter-spacing: -.05em; margin: .55em 0 .25em; }
+    .time-ad p { margin: 0; max-width: 29ch; }
+    .close-ad { border: 2px solid currentColor; padding: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .close-ad:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   </style>
 </head>
 <body>
@@ -54,6 +66,14 @@
       <img class="object rotten" src="../images/time-rotten.webp" alt="Rotten apple after 168 hours" hidden>
     </div>
   </main>
+  <dialog class="time-ad" aria-labelledby="ad-title" aria-describedby="ad-copy">
+    <header>
+      <small>Advertisement</small>
+      <form method="dialog"><button class="close-ad" autofocus>Close ad ×</button></form>
+    </header>
+    <h2 id="ad-title"></h2>
+    <p id="ad-copy"></p>
+  </dialog>
   <script>
     const timeline = document.querySelector('.timeline');
     const track = document.querySelector('.track');
@@ -81,6 +101,46 @@
     let pullback;
     let reboundFrame;
     let touch;
+    const ad = document.querySelector('.time-ad');
+    const adTitle = document.querySelector('#ad-title');
+    const adCopy = document.querySelector('#ad-copy');
+    const ads = [
+      { title: 'Buy more time!', copy: 'Sixty extra seconds. Already used.', color: '#ffdb4d' },
+      { title: 'Rotten apples!', copy: 'Aged for 168 hours. Picked last week.', color: '#c5f956' },
+      { title: 'Premium nothing', copy: 'Now with even less included.', color: '#ffaac8' },
+      { title: 'Need a break?', copy: 'Congratulations. You’re having one.', color: '#a3deff' }
+    ];
+    let lastAd = -1;
+    let adDistance = 0;
+    let nextAd = randomAdDistance();
+
+    function randomAdDistance() {
+      return 3 + Math.random() * 4;
+    }
+
+    function showAd() {
+      const choices = ads.filter((_, index) => index !== lastAd);
+      const offer = choices[Math.floor(Math.random() * choices.length)];
+      lastAd = ads.indexOf(offer);
+      adTitle.textContent = offer.title;
+      adCopy.textContent = offer.copy;
+      ad.style.setProperty('--ad-color', offer.color);
+      adDistance = 0;
+      nextAd = randomAdDistance();
+      clearTimeout(pullback);
+      cancelAnimationFrame(reboundFrame);
+      if (touch) {
+        const { id } = touch;
+        touch = null;
+        if (timeline.hasPointerCapture(id)) timeline.releasePointerCapture(id);
+      }
+      ad.showModal();
+    }
+
+    ad.addEventListener('close', () => {
+      timeline.focus({ preventScroll: true });
+      queuePullback(1100);
+    });
     function scrollLimit() {
       return timeline.scrollWidth - timeline.clientWidth;
     }
@@ -88,9 +148,9 @@
       const limit = scrollLimit();
       return limit > 0 ? Math.max(0, Math.min(1, timeline.scrollLeft / limit)) : 0;
     }
-    function queuePullback() {
+    function queuePullback(delay) {
       clearTimeout(pullback);
-      if (touch || timeline.scrollLeft <= 0) return;
+      if (ad.open || touch || timeline.scrollLeft <= 0) return;
       const atEnd = timeline.scrollLeft >= scrollLimit() - 2;
       pullback = setTimeout(() => {
         const from = timeline.scrollLeft;
@@ -107,9 +167,10 @@
           if (progress < 1) reboundFrame = requestAnimationFrame(rebound);
         }
         reboundFrame = requestAnimationFrame(rebound);
-      }, atEnd ? 1000 : 280);
+      }, delay ?? (atEnd ? 1000 : 280));
     }
     function moveTimeline(delta) {
+      if (ad.open) return;
       clearTimeout(pullback);
       cancelAnimationFrame(reboundFrame);
       const strength = resistance();
@@ -120,6 +181,13 @@
       timeline.scrollLeft += pixels;
       const traveled = timeline.scrollLeft - before;
       remainder = traveled === pixels ? total - pixels : 0;
+      if (delta > 0) {
+        adDistance += Math.min(delta / timeline.clientWidth, 1);
+        if (adDistance >= nextAd && timeline.scrollLeft < scrollLimit() - 2) {
+          showAd();
+          return;
+        }
+      }
       queuePullback();
     }
     timeline.addEventListener('wheel', event => {
@@ -131,7 +199,7 @@
       moveTimeline(delta * unit);
     }, { passive: false });
     timeline.addEventListener('pointerdown', event => {
-      if (event.pointerType !== 'touch' || !event.isPrimary) return;
+      if (ad.open || event.pointerType !== 'touch' || !event.isPrimary) return;
       clearTimeout(pullback);
       cancelAnimationFrame(reboundFrame);
       touch = { id: event.pointerId, x: event.clientX };
@@ -152,6 +220,7 @@
     timeline.addEventListener('pointercancel', endTouch);
     timeline.addEventListener('lostpointercapture', endTouch);
     timeline.addEventListener('keydown', event => {
+      if (ad.open) return;
       const distance = timeline.clientWidth;
       const offsets = { ArrowRight: distance * .25, ArrowLeft: -distance * .25, PageDown: distance, PageUp: -distance };
       if (event.key === 'End' || event.key === 'Home') {
