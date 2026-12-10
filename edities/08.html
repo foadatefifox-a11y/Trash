@@ -32,6 +32,8 @@
       width: min(390px, calc(100% - 24px)); padding: .8rem 1rem;
       background: var(--field); border: 1px solid var(--ink);
     }
+    #gent-clock { position: absolute; z-index: 500; top: 12px; right: 12px; padding: .3em .55em;
+      background: var(--field); border: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
     .controls p { margin: 0; }
     .controls button { margin: .55rem .35rem 0 0; background: var(--ink); color: var(--field); border: 0; padding: .5em .75em; }
     .result {
@@ -65,6 +67,7 @@
 <body>
   <main class="hunt" aria-label="Trashy Finds">
     <div id="map" aria-label="Nearby trash hunt map"></div>
+    <time id="gent-clock" aria-label="Local time in Ghent"></time>
     <div class="controls">
       <p class="hint" id="hint" role="status">Use your location to start the hunt.</p>
       <button id="enable-location" type="button">Enable location</button>
@@ -86,6 +89,6 @@
     <form method="dialog"><button autofocus>Back to hunt</button></form>
   </dialog>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-  <script src="trash-finds.js?v=gps-2" defer></script>
+  <script src="trash-finds.js?v=gent-1" defer></script>
 </body>
 </html>

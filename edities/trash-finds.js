@@ -1,4 +1,5 @@
 (() => {
+  const clock = document.querySelector('#gent-clock');
   const hint = document.querySelector('#hint');
   const enable = document.querySelector('#enable-location');
   const newSpot = document.querySelector('#new-spot');
@@ -6,9 +7,14 @@
   const resultImage = document.querySelector('.result-image');
   const items = {
     bottle: { name: 'Jupiler Bottle', type: 'glass', speciality: '−30 sanity', rarity: 'uncommon', period: 'night', image: '../images/finds-bottle.webp' },
-    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp' }
+    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp?v=brown' }
   };
   const captureRadius = 1;
+  const spawnDistance = 1;
+  const gentTime = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  const boundaryURL = 'https://data.stad.gent/api/v2/catalog/datasets/stadswijken-gent/exports/geojson';
   const maxCaptureAccuracy = 35;
   const maxSpawnAccuracy = 70;
   const storageKey = 'trashy-finds-collected';
@@ -25,14 +31,47 @@
   let player;
   let marker;
   let spawn;
+  let spawnOrigin;
+  let boundaries;
+  let boundaryRequest;
+  let fixSequence = 0;
   let fix;
   let period;
   let collectedHere = false;
   let mapUnavailable = false;
 
+  function insideRing([latitude, longitude], ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [x, y] = ring[i];
+      const [otherX, otherY] = ring[j];
+      if ((y > latitude) !== (otherY > latitude) &&
+          longitude < (otherX - x) * (latitude - y) / (otherY - y) + x) inside = !inside;
+    }
+    return inside;
+  }
+
+  function inGent(position) {
+    return boundaries.some(([outer, ...holes]) =>
+      insideRing(position, outer) && !holes.some(ring => insideRing(position, ring)));
+  }
+
+  async function loadBoundaries() {
+    const response = await fetch(boundaryURL);
+    if (!response.ok) throw new Error('Ghent boundary data could not load');
+    const data = await response.json();
+    const polygons = data.features.flatMap(({ geometry }) => {
+      if (geometry?.type === 'MultiPolygon') return geometry.coordinates;
+      if (geometry?.type === 'Polygon') return [geometry.coordinates];
+      return [];
+    });
+    if (!polygons.length) throw new Error('Ghent boundary data contained no polygons');
+    return polygons;
+  }
+
   function randomSpot([latitude, longitude]) {
     const bearing = 2 * Math.PI * Math.random();
-    const distance = (90 + Math.random() * 100) / 6371000;
+    const distance = spawnDistance / 6371000;
     const rad = Math.PI / 180;
     const lat = latitude * rad;
     const nextLat = Math.asin(Math.sin(lat) * Math.cos(distance) + Math.cos(lat) * Math.sin(distance) * Math.cos(bearing));
@@ -83,7 +122,9 @@
   }
 
   function updateHunt() {
-    const hour = new Date().getHours();
+    const time = gentTime.format(new Date());
+    const hour = Number(time.slice(0, 2));
+    clock.textContent = time + ' Gent';
     const next = hour >= 6 && hour < 18 ? 'day' : 'night';
     if (period !== next) {
       period = next;
@@ -97,7 +138,15 @@
     const item = items[period === 'day' ? 'banana' : 'bottle'];
     newSpot.disabled = fix.accuracy > maxSpawnAccuracy;
     if (!spawn && !newSpot.disabled) {
-      spawn = randomSpot(fix.position);
+      for (let attempt = 0; attempt < 16 && !spawn; attempt++) {
+        const candidate = randomSpot(fix.position);
+        if (inGent(candidate)) spawn = candidate;
+      }
+      if (!spawn) {
+        hint.textContent = 'Walk farther inside Ghent to find a spot.';
+        return;
+      }
+      spawnOrigin = fix.position;
       marker = L.marker(spawn, {
         interactive: false, keyboard: false,
         icon: L.divIcon({ className: '', html: `<span class="find"><img src="${item.image}" alt=""></span>`,
@@ -109,7 +158,8 @@
       return;
     }
     const distance = map.distance(fix.position, spawn);
-    if (!collectedHere && distance <= captureRadius && fix.accuracy <= maxCaptureAccuracy && !result.open) showFind(item);
+    const moved = map.distance(fix.position, spawnOrigin) >= .5;
+    if (!collectedHere && moved && distance <= captureRadius && fix.accuracy <= maxCaptureAccuracy && !result.open) showFind(item);
     const mapNotice = mapUnavailable ? ' Map tiles are unavailable.' : '';
     if (collectedHere) hint.textContent = item.name + ' collected.' + mapNotice;
     else if (distance <= captureRadius && fix.accuracy > maxCaptureAccuracy) {
@@ -119,8 +169,30 @@
     }
   }
 
-  function onLocation({ coords }) {
-    fix = { position: [coords.latitude, coords.longitude], accuracy: coords.accuracy };
+  async function onLocation({ coords }) {
+    const sequence = ++fixSequence;
+    try {
+      boundaries = await boundaryRequest;
+    } catch {
+      if (sequence !== fixSequence) return;
+      stopTracking();
+      boundaryRequest = null;
+      hint.textContent = 'Could not load the Ghent boundary. Try enabling location again.';
+      return;
+    }
+    if (sequence !== fixSequence) return;
+    const position = [coords.latitude, coords.longitude];
+    if (!inGent(position)) {
+      fix = null;
+      marker?.remove();
+      marker = null;
+      spawn = null;
+      collectedHere = false;
+      newSpot.hidden = true;
+      hint.textContent = 'Trashy Finds is only available in Ghent.';
+      return;
+    }
+    fix = { position, accuracy: coords.accuracy };
     if (!map) makeMap(fix.position);
     player.setLatLng(fix.position);
     if (!map.getBounds().pad(-.18).contains(fix.position)) map.panTo(fix.position, { animate: false });
@@ -141,6 +213,7 @@
   function stopTracking() {
     if (watch !== null) navigator.geolocation.clearWatch(watch);
     watch = null;
+    fixSequence++;
     fix = null;
     enable.disabled = false;
     enable.hidden = false;
@@ -156,6 +229,10 @@
     if (!window.L) {
       hint.textContent = 'The map could not load. Reload the page and try again.';
       return;
+    }
+    if (!boundaryRequest) {
+      boundaryRequest = loadBoundaries();
+      boundaryRequest.catch(() => {});
     }
     enable.disabled = true;
     hint.textContent = 'Waiting for location access…';
