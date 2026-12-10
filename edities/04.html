@@ -6,30 +6,33 @@
 <title>trashy design | trashiseeintrashydays</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#000;color:#fff;font:14px/1.35 Arial,sans-serif}
+body{margin:0;height:100dvh;overflow:hidden;background:#000;color:#fff;font:14px/1.35 Helvetica,Arial,sans-serif}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas[data-tool=smudge]{cursor:crosshair}
 canvas:active{cursor:grabbing}
-.tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem;padding:.5rem 1rem max(.7rem,env(safe-area-inset-bottom))}
-button{color:#fff;background:#151515;border:1px solid #666;padding:.45rem .8rem;font:inherit;cursor:pointer}
-button[aria-pressed=true]{background:#eee;color:#000;border-color:#eee}
+.tools{position:fixed;top:4.5%;right:2.8%;width:clamp(104px,22vw,280px);min-height: min(56dvh,34vw);display:flex;flex-direction:column;align-items:flex-start;gap:.12em;padding:clamp(7px,1vw,18px) clamp(10px,4.7vw,68px);border:1px solid #fff;border-radius:clamp(8px,2vw,24px);font-size:clamp(15px,3vw,42px);line-height:1.04}
+button{color:#fff;background:none;border:0;padding:0;text-align:left;font:inherit;cursor:pointer}
+button[aria-pressed=true]{text-decoration:underline;text-underline-offset:.13em}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 button:disabled{opacity:.5;cursor:default}
-.dog-start{position:fixed;inset:50% auto auto 50%;translate:-50% -50%;display:grid;justify-items:center;gap:.6rem;padding:.3rem;border:0;background:transparent}
+.dog-start{position:fixed;top:4.5%;left:2.8%;display:grid;justify-items:center;gap:.16em;text-align:center;font-size:clamp(12px,2vw,28px)}
 .dog-start:disabled{opacity:1}
-.dog-start img{display:block;width:clamp(115px,20vw,190px);height:auto}
+.dog-start img{display:block;width:min(15vw,24dvh);min-width:55px;height:auto;transform-origin:50% 88%}
 .dog-drop{position:fixed;width:52px;pointer-events:none}
-.join-status{flex-basis:100%;text-align:center;min-height:1.35em}
+.join-status{font-size:clamp(11px,1vw,15px);line-height:1.2;margin-top:.7em}
+@media (max-width: 650px){.tools{padding:.65rem;min-height:0}.dog-start img{width:clamp(58px,19vw,110px)}}
 </style>
-<script src="pile-design.js?v=dog-join-1" defer></script>
+<script src="pile-design.js?v=repeat-dog-1" defer></script>
 </head>
 <body>
-<button type="button" class="dog-start"><img src="../images/design-dog.webp" alt="">Click the dog to start</button>
-<canvas aria-label="Place the pieces close together, click each one, then choose Join Pieces. Drag the corner to resize, hold Ctrl to stretch with the side handles, or drag the curved arrow to rotate. Select Smudge to smear the texture."></canvas>
-<div class="tools" aria-label="Design tools" hidden>
-<button type="button" data-tool="move" aria-pressed="true">Move / Resize</button>
+<button type="button" class="dog-start" disabled><img src="../images/design-dog.webp" alt="">Touch the dog</button>
+<canvas aria-label="Place the pieces close together, click each one, then choose Join. Drag the corner to resize, hold Ctrl to stretch with the side handles, or drag the curved arrow to rotate. Select Smudge to smear the texture."></canvas>
+<div class="tools" aria-label="Design tools">
+<button type="button" data-tool="move" aria-pressed="true">Resize</button>
+<button type="button" data-tool="rotate" aria-pressed="false">Rotate</button>
 <button type="button" data-tool="smudge" aria-pressed="false">Smudge</button>
-<button type="button" class="join" disabled>Join Pieces</button>
+<button type="button" class="join" disabled>Join</button>
 <span class="join-status" role="status"></span>
 </div>
 </body>

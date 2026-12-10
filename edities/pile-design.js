@@ -4,7 +4,6 @@
   const source = new Image();
   const pieces = [];
   const dog = document.querySelector('.dog-start');
-  const tools = document.querySelector('.tools');
   const join = document.querySelector('.join');
   const status = document.querySelector('.join-status');
   const pair = [];
@@ -41,7 +40,7 @@
   new ResizeObserver(layout).observe(stage);
   layout();
 
-  function createPiece() {
+  function createPiece(origin) {
     const ink = document.createElement('canvas');
     ink.width = 300;
     ink.height = 170;
@@ -54,8 +53,8 @@
     let best;
     let clearance = -Infinity;
     for (let attempt = 0; attempt < 18; attempt++) {
-      const x = marginX + Math.random() * Math.max(0, width - 2 * marginX);
-      const y = marginY + Math.random() * Math.max(0, height - 2 * marginY);
+      const x = Math.max(marginX, Math.min(width - marginX, origin.x + width * (.065 + Math.random() * .24)));
+      const y = Math.max(marginY, Math.min(height - marginY, origin.y + height * (.15 + Math.random() * .4)));
       const gap = Math.min(...pieces.map(other => Math.hypot((other.x - x) * .55, other.y - y)));
       if (gap > clearance) {
         best = { x, y };
@@ -78,7 +77,8 @@
       { mode: 'size', x: x + 5, y: y + 5 },
       { mode: 'rotate', x: 0, y: -y - 24 }
     ];
-    if (sides) grips.push(
+    if (tool === 'rotate') grips.shift();
+    if (sides && tool === 'move') grips.push(
       { mode: 'x', x: -x - 8, y: 0 }, { mode: 'x', x: x + 8, y: 0 },
       { mode: 'y', x: 0, y: -y - 6 }, { mode: 'y', x: 0, y: y + 8 }
     );
@@ -169,7 +169,7 @@
         ctx.fill();
       }
     }
-    if (selected && tool === 'move' && !drag?.transform) {
+    if (selected && tool !== 'smudge' && !drag?.transform) {
       ctx.fillStyle = '#fff';
       ctx.font = '22px sans-serif';
       ctx.textAlign = 'center';
@@ -306,15 +306,16 @@
   stage.addEventListener('pointerdown', event => {
     if (drag || event.button !== 0) return;
     const at = coords(event);
-    const grips = selected && tool === 'move' ? handles(selected, event.ctrlKey) : [];
+    const grips = selected && tool !== 'smudge' ? handles(selected, event.ctrlKey) : [];
     const grip = grips.find(({ x, y }) => Math.hypot(x - at.x, y - at.y) < 12);
     const piece = grip ? selected : hit(at);
     selected = piece;
     if (!piece) return;
     stage.setPointerCapture(event.pointerId);
+    const mode = grip?.mode ?? (tool === 'rotate' ? 'rotate' : undefined);
     drag = {
-      id: event.pointerId, piece, at, mode: grip?.mode,
-      transform: grip && grip.mode !== 'size' ? { angle: 0, sx: 1, sy: 1 } : null,
+      id: event.pointerId, piece, at, mode,
+      transform: mode && mode !== 'size' ? { angle: 0, sx: 1, sy: 1 } : null,
       last: local(piece, at), scale: piece.scale,
       x: piece.x, y: piece.y
     };
@@ -334,8 +335,11 @@
       drag.last = p;
     } else if (drag.transform) {
       if (drag.mode === 'rotate') {
-        drag.transform.angle = Math.atan2(at.y - piece.y, at.x - piece.x) -
-          Math.atan2(drag.at.y - piece.y, drag.at.x - piece.x);
+        const startX = drag.at.x - piece.x;
+        const startY = drag.at.y - piece.y;
+        drag.transform.angle = Math.hypot(startX, startY) < 10
+          ? (at.x - drag.at.x) * .025
+          : Math.atan2(at.y - piece.y, at.x - piece.x) - Math.atan2(startY, startX);
       } else {
         const axis = drag.mode;
         const factor = (at[axis] - piece[axis]) / (drag.at[axis] - piece[axis]);
@@ -379,38 +383,51 @@
   }
 
   source.src = '../images/design-pile.webp';
-  const sourceReady = source.decode();
-  sourceReady.catch(() => { dog.disabled = true; });
-  dog.addEventListener('click', async () => {
-    dog.disabled = true;
-    await sourceReady;
-    const rect = dog.querySelector('img').getBoundingClientRect();
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduceMotion) {
-      const drop = document.createElement('img');
-      drop.className = 'dog-drop';
-      drop.src = source.src;
-      drop.alt = '';
-      drop.style.left = rect.left + rect.width * .88 + 'px';
-      drop.style.top = rect.top + rect.height * .57 + 'px';
-      document.body.append(drop);
-      dog.animate([
-        { transform: 'rotate(0)' },
-        { transform: 'translateY(6px) rotate(5deg)' },
-        { transform: 'rotate(0)' }
-      ], { duration: 540 });
-      await drop.animate([
-        { transform: 'translate(-50%, -50%) scale(.25)', opacity: 0 },
-        { transform: 'translate(-50%, 0) scale(.8)', opacity: 1, offset: .3 },
-        { transform: 'translate(-40%, 90px) rotate(25deg)', opacity: 1 }
-      ], { duration: 540, easing: 'ease-in' }).finished;
-      drop.remove();
-    }
-    dog.hidden = true;
-    tools.hidden = false;
-    layout();
-    for (let index = 0; index < 40; index++) pieces.push(createPiece());
+  source.decode().then(() => {
+    dog.disabled = false;
     updateJoin();
     requestAnimationFrame(draw);
-  }, { once: true });
+  }).catch(() => { status.textContent = 'The piece image could not load.'; });
+
+  const portrait = dog.querySelector('img');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let wiggle;
+  dog.addEventListener('click', () => {
+    const rect = portrait.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    const startX = rect.left + rect.width * .91;
+    const startY = rect.top + rect.height * .57;
+    const origin = { x: startX - stageRect.left, y: startY - stageRect.top };
+    const piece = createPiece(origin);
+    if (reducedMotion.matches) {
+      pieces.push(piece);
+      return;
+    }
+    wiggle?.cancel();
+    wiggle = portrait.animate([
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(10deg)', offset: .37 },
+      { transform: 'rotate(0deg)' }
+    ], { duration: 420, easing: 'ease-in-out' });
+
+    const drop = document.createElement('img');
+    drop.className = 'dog-drop';
+    drop.src = source.src;
+    drop.alt = '';
+    const dropWidth = piece.inkWidth * piece.scale;
+    Object.assign(drop.style, { left: startX + 'px', top: startY + 'px', width: dropWidth + 'px' });
+    document.body.append(drop);
+    const dx = piece.x - origin.x;
+    const dy = piece.y - origin.y;
+    const flight = drop.animate([
+      { transform: 'translate(-50%, -50%) scale(.25)', opacity: 0 },
+      { opacity: 1, offset: .23 },
+      { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px)` }
+    ], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+    const land = () => {
+      drop.remove();
+      pieces.push(piece);
+    };
+    flight.finished.then(land, land);
+  });
 })();
