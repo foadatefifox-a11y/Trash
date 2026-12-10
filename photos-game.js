@@ -1,6 +1,8 @@
 (() => {
   const openPaper = '../images/dirty-paper-open.webp';
   const closedPaper = '../images/dirty-paper-closed.webp';
+  const openReceipt = '../images/trashy-receipt-open.webp';
+  const closedReceipt = '../images/trashy-receipt-crumpled.webp';
   const wall = document.querySelector('.poster-wall');
   const piece = document.querySelector('.photo-piece');
   const guide = document.querySelector('.aim-path');
@@ -9,6 +11,7 @@
   let pointer = null;
   let start;
   let anchor;
+  let removedPoster;
   let position;
   let pull;
 
@@ -25,10 +28,15 @@
     piece.style.top = position.y + 'px';
   }
 
+  function posterCenter(poster) {
+    const rect = poster.querySelector('img').getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
   function resetAim() {
     if (pointer !== null && piece.hasPointerCapture(pointer)) piece.releasePointerCapture(pointer);
     pointer = null;
-    anchor = { x: innerWidth / 2, y: innerHeight * .82 };
+    anchor = posterCenter(removedPoster);
     position = { ...anchor };
     pull = { x: 0, y: 0 };
     guide.setAttribute('d', '');
@@ -42,11 +50,12 @@
     if (fromKeyboard) piece.focus({ preventScroll: true });
   }
 
-  function peel(poster, fromKeyboard, releasePoint) {
+  function peel(poster, fromKeyboard, openSrc, closedSrc, releasePoint) {
     if (state !== 'wall' || poster.hidden) return;
     state = 'peeling';
-    const rect = poster.querySelector('img').getBoundingClientRect();
-    const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    const origin = posterCenter(poster);
+    removedPoster = poster;
+    piece.style.backgroundImage = `url('${closedSrc}')`;
     poster.hidden = true;
     wall.inert = true;
     if (reducedMotion.matches) {
@@ -55,7 +64,10 @@
     }
 
     resetAim();
-    const startSize = Math.min(rect.width, rect.height);
+    const posterImage = poster.querySelector('img');
+    const startWidth = posterImage.offsetWidth;
+    const startHeight = posterImage.offsetHeight;
+    const startSize = Math.min(startWidth, startHeight);
     const ballSize = parseFloat(getComputedStyle(piece).width);
     const scale = ballSize / startSize;
     const overlay = document.createElement('div');
@@ -63,17 +75,18 @@
     overlay.setAttribute('aria-hidden', 'true');
     Object.assign(overlay.style, {
       left: origin.x + 'px', top: origin.y + 'px',
-      width: startSize + 'px', height: startSize + 'px'
+      width: startWidth + 'px', height: startHeight + 'px'
     });
-    const opened = image(openPaper);
-    const closed = image(closedPaper);
-    closed.style.opacity = '0';
+    const opened = image(openSrc);
+    const closed = image(closedSrc);
+    Object.assign(closed.style, {
+      opacity: '0', width: startSize + 'px', height: startSize + 'px',
+      left: (startWidth - startSize) / 2 + 'px', top: (startHeight - startSize) / 2 + 'px'
+    });
     overlay.append(opened, closed);
     document.body.append(overlay);
-    const dx = anchor.x - origin.x;
-    const dy = anchor.y - origin.y;
-    const peelX = releasePoint ? (releasePoint.x - origin.x) * .28 : dx * .14;
-    const peelY = releasePoint ? (releasePoint.y - origin.y) * .28 : dy * .14;
+    const peelX = releasePoint ? Math.max(-28, Math.min(28, (releasePoint.x - origin.x) * .28)) : 5;
+    const peelY = releasePoint ? Math.max(-28, Math.min(28, (releasePoint.y - origin.y) * .28)) : -9;
     const angle = parseFloat(poster.style.getPropertyValue('--angle'));
     const timing = { duration: 520, easing: 'cubic-bezier(.22,.68,.34,1)', fill: 'both' };
     opened.animate([
@@ -86,8 +99,8 @@
     const motion = overlay.animate([
       { transform: `translate(-50%, -50%) rotate(${angle}deg) scale(1)` },
       { transform: `translate(-50%, -50%) translate(${peelX}px, ${peelY}px) rotate(${angle - 15}deg) scale(1.05)`, offset: .23 },
-      { transform: `translate(-50%, -50%) translate(${dx * .72}px, ${dy * .72}px) rotate(13deg) scale(${(1 + scale) / 2})`, offset: .67 },
-      { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(0deg) scale(${scale})` }
+      { transform: `translate(-50%, -50%) translate(${peelX * .3}px, ${peelY * .3}px) rotate(13deg) scale(${(1 + scale) / 2})`, offset: .67 },
+      { transform: `translate(-50%, -50%) rotate(0deg) scale(${scale})` }
     ], timing);
     motion.onfinish = () => {
       overlay.remove();
@@ -99,14 +112,17 @@
     const poster = document.createElement('button');
     poster.type = 'button';
     poster.className = 'wall-poster';
-    poster.setAttribute('aria-label', 'Peel off poster ' + (index + 1));
+    const isReceipt = (Math.floor(index / 2) + index) % 2 === 1;
+    const openSrc = isReceipt ? openReceipt : openPaper;
+    const closedSrc = isReceipt ? closedReceipt : closedPaper;
+    poster.setAttribute('aria-label', 'Peel off ' + (isReceipt ? 'receipt ' : 'poster ') + (index + 1));
     poster.style.setProperty('--angle', (Math.random() * 29 - 14.5) + 'deg');
     poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5) + '%');
     poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5) + '%');
     poster.style.setProperty('--size', (.75 + Math.random() * .29).toFixed(2));
-    poster.append(image(openPaper));
+    poster.append(image(openSrc));
     let grab;
-    poster.addEventListener('click', event => peel(poster, event.detail === 0));
+    poster.addEventListener('click', event => peel(poster, event.detail === 0, openSrc, closedSrc));
     poster.addEventListener('pointerdown', event => {
       if (event.button !== 0 || state !== 'wall') return;
       grab = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -116,7 +132,7 @@
       if (grab?.id !== event.pointerId) return;
       const x = event.clientX;
       const y = event.clientY;
-      if (Math.hypot(x - grab.x, y - grab.y) > 12) peel(poster, false, { x, y });
+      if (Math.hypot(x - grab.x, y - grab.y) > 12) peel(poster, false, openSrc, closedSrc, { x, y });
       grab = null;
     });
     poster.addEventListener('pointercancel', () => { grab = null; });
