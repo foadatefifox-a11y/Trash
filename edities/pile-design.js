@@ -3,6 +3,11 @@
   const ctx = stage.getContext('2d');
   const source = new Image();
   const pieces = [];
+  const dog = document.querySelector('.dog-start');
+  const tools = document.querySelector('.tools');
+  const join = document.querySelector('.join');
+  const status = document.querySelector('.join-status');
+  const pair = [];
   const stamp = document.createElement('canvas');
   stamp.width = stamp.height = 64;
   const brush = stamp.getContext('2d');
@@ -156,6 +161,14 @@
       ctx.drawImage(piece.ink, origin.x, origin.y, piece.ink.width * piece.scale, piece.ink.height * piece.scale);
       ctx.restore();
     }
+    if (tool === 'move') {
+      ctx.fillStyle = '#ffcb75';
+      for (const piece of pair) {
+        ctx.beginPath();
+        ctx.arc(piece.x, piece.y - piece.inkHeight * piece.scale / 2 - 9, 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
     if (selected && tool === 'move' && !drag?.transform) {
       ctx.fillStyle = '#fff';
       ctx.font = '22px sans-serif';
@@ -209,35 +222,43 @@
     pieces.push(selected);
   }
 
-  function snap(piece) {
-    let candidate;
+  function updateJoin() {
+    join.disabled = pair.length !== 2;
+    status.textContent = pair.length === 2 ? 'Ready to join' : `Select two pieces (${pair.length}/2)`;
+  }
+
+  join.addEventListener('click', () => {
+    if (drag || pair.length !== 2) return;
+    const [other, piece] = pair;
+    let correction;
     let gap = 24;
-    for (const other of pieces) {
-      if (other === piece) continue;
-      for (const own of piece.anchors) {
-        for (const target of other.anchors) {
-          const rx = (own.width * piece.scale + target.width * other.scale) * .38;
-          const ry = (own.height * piece.scale + target.height * other.scale) * .4;
-          const dx = piece.x + own.x * piece.scale - other.x - target.x * other.scale;
-          const dy = piece.y + own.y * piece.scale - other.y - target.y * other.scale;
-          const relativeDistance = Math.hypot(dx / rx, dy / ry);
-          if (relativeDistance <= 1) {
-            merge(piece, other, 0, 0);
-            return;
-          }
+    for (const own of piece.anchors) {
+      for (const target of other.anchors) {
+        const rx = (own.width * piece.scale + target.width * other.scale) * .38;
+        const ry = (own.height * piece.scale + target.height * other.scale) * .4;
+        const dx = piece.x + own.x * piece.scale - other.x - target.x * other.scale;
+        const dy = piece.y + own.y * piece.scale - other.y - target.y * other.scale;
+        let x = 0, y = 0;
+        if (Math.hypot(dx / rx, dy / ry) > 1) {
           const direction = Math.atan2(dy / ry, dx / rx);
-          const correctionX = Math.cos(direction) * rx - dx;
-          const correctionY = Math.sin(direction) * ry - dy;
-          const distance = Math.hypot(correctionX, correctionY);
-          if (distance < gap) {
-            gap = distance;
-            candidate = { other, correctionX, correctionY };
-          }
+          x = Math.cos(direction) * rx - dx;
+          y = Math.sin(direction) * ry - dy;
+        }
+        const distance = Math.hypot(x, y);
+        if (distance < gap) {
+          gap = distance;
+          correction = { x, y };
         }
       }
     }
-    if (candidate) merge(piece, candidate.other, candidate.correctionX, candidate.correctionY);
-  }
+    if (!correction) {
+      status.textContent = 'Move the selected pieces closer';
+      return;
+    }
+    merge(piece, other, correction.x, correction.y);
+    pair.length = 0;
+    updateJoin();
+  });
 
   function extendSmudgeArea(piece, from, to) {
     const padding = 96;
@@ -301,6 +322,8 @@
   stage.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
     const at = coords(event);
+    if (!drag.mode && tool === 'move' && !drag.moved && Math.hypot(at.x - drag.at.x, at.y - drag.at.y) <= 5) return;
+    drag.moved = true;
     const { piece } = drag;
     if (tool === 'smudge') {
       const p = local(piece, {
@@ -329,16 +352,26 @@
   });
   stage.addEventListener('pointerup', event => {
     if (drag?.id !== event.pointerId) return;
-    const at = coords(event);
     if (drag.transform) bakeTransform(drag.piece, drag.transform);
-    else if (tool === 'move' && (drag.mode === 'size' || Math.hypot(at.x - drag.at.x, at.y - drag.at.y) > 3)) snap(drag.piece);
+    else if (tool === 'move' && !drag.mode && !drag.moved) {
+      const index = pair.indexOf(drag.piece);
+      if (index >= 0) pair.splice(index, 1);
+      else {
+        if (pair.length === 2) pair.shift();
+        pair.push(drag.piece);
+      }
+    }
     drag = null;
+    updateJoin();
   });
   stage.addEventListener('pointercancel', () => { drag = null; });
   for (const button of document.querySelectorAll('button[data-tool]')) {
     button.addEventListener('click', () => {
       if (drag) return;
       tool = stage.dataset.tool = button.dataset.tool;
+      if (tool === 'smudge') pair.length = 0;
+      updateJoin();
+      join.hidden = status.hidden = tool === 'smudge';
       for (const control of document.querySelectorAll('button[data-tool]')) {
         control.setAttribute('aria-pressed', String(control === button));
       }
@@ -346,9 +379,38 @@
   }
 
   source.src = '../images/design-pile.webp';
-  source.decode().then(() => {
-    const count = 40;
-    for (let index = 0; index < count; index++) pieces.push(createPiece());
+  const sourceReady = source.decode();
+  sourceReady.catch(() => { dog.disabled = true; });
+  dog.addEventListener('click', async () => {
+    dog.disabled = true;
+    await sourceReady;
+    const rect = dog.querySelector('img').getBoundingClientRect();
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion) {
+      const drop = document.createElement('img');
+      drop.className = 'dog-drop';
+      drop.src = source.src;
+      drop.alt = '';
+      drop.style.left = rect.left + rect.width * .88 + 'px';
+      drop.style.top = rect.top + rect.height * .57 + 'px';
+      document.body.append(drop);
+      dog.animate([
+        { transform: 'rotate(0)' },
+        { transform: 'translateY(6px) rotate(5deg)' },
+        { transform: 'rotate(0)' }
+      ], { duration: 540 });
+      await drop.animate([
+        { transform: 'translate(-50%, -50%) scale(.25)', opacity: 0 },
+        { transform: 'translate(-50%, 0) scale(.8)', opacity: 1, offset: .3 },
+        { transform: 'translate(-40%, 90px) rotate(25deg)', opacity: 1 }
+      ], { duration: 540, easing: 'ease-in' }).finished;
+      drop.remove();
+    }
+    dog.hidden = true;
+    tools.hidden = false;
+    layout();
+    for (let index = 0; index < 40; index++) pieces.push(createPiece());
+    updateJoin();
     requestAnimationFrame(draw);
-  });
+  }, { once: true });
 })();
