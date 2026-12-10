@@ -30,6 +30,9 @@
   let requestId = 0;
   let firstFixTimer;
   let staleTimer;
+  let refreshTimer;
+  let refreshing = false;
+  const locationOptions = { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 };
   let locationInterrupted = false;
   let readingNumber = 0;
   let fix;
@@ -130,7 +133,7 @@
     const movement = offsetMeters(round.origin, fix.position);
     const toward = movement.east * round.heading.east + movement.south * round.heading.south;
     const noise = Math.hypot(round.originAccuracy, fix.accuracy);
-    const minimumMovement = Math.max(.25, .07 * noise);
+    const minimumMovement = Math.max(.18, Math.min(.75, .04 * noise));
     const pickupRadius = Math.max(1, Math.min(2, fix.accuracy * .25));
     const later = fix.number > round.originReading;
     canCollect = later && toward >= minimumMovement && distance <= pickupRadius;
@@ -148,6 +151,8 @@
     requestId++;
     clearTimeout(firstFixTimer);
     clearTimeout(staleTimer);
+    clearInterval(refreshTimer);
+    refreshing = false;
     if (watch !== null) navigator.geolocation.clearWatch(watch);
     watch = null;
     fix = null;
@@ -174,7 +179,7 @@
     if (!fix) return reading;
 
     const noise = Math.max(reading.accuracy, fix.accuracy);
-    const deadZone = Math.max(.18, Math.min(.5, noise * .05));
+    const deadZone = Math.max(.06, Math.min(.14, noise * .02));
     const offset = offsetMeters(fix.position, reading.position);
     const distance = Math.hypot(offset.east, offset.south);
     if (distance <= deadZone) {
@@ -182,7 +187,7 @@
       return { ...fix, accuracy: reading.accuracy, receivedAt: reading.receivedAt };
     }
 
-    const needsConfirmation = noise > 4 || distance > Math.max(1.5, noise * .3);
+    const needsConfirmation = distance > Math.max(5, Math.min(12, noise * .35));
     if (needsConfirmation) {
       const gap = pendingFix && offsetMeters(pendingFix.position, reading.position);
       const agreement = Math.max(.7, Math.min(1.5, noise * .15));
@@ -230,6 +235,17 @@
     }
   }
 
+  function refreshLocation(id) {
+    if (!fix || refreshing || document.hidden || !navigator.geolocation.getCurrentPosition) return;
+    refreshing = true;
+    const finish = position => {
+      if (id !== requestId) return;
+      refreshing = false;
+      if (position) onLocation(position);
+    };
+    navigator.geolocation.getCurrentPosition(finish, () => finish(), locationOptions);
+  }
+
   enable.addEventListener('click', () => {
     stopTracking();
     hint.textContent = 'Waiting for location…';
@@ -246,10 +262,14 @@
       const handle = navigator.geolocation.watchPosition(
         position => { if (id === requestId) onLocation(position); },
         error => { if (id === requestId) onError(error); },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+        { ...locationOptions, timeout: 15000 }
       );
-      if (id === requestId) watch = handle;
-      else navigator.geolocation.clearWatch(handle);
+      if (id === requestId) {
+        watch = handle;
+        refreshTimer = setInterval(() => refreshLocation(id), 2500);
+      } else {
+        navigator.geolocation.clearWatch(handle);
+      }
     } catch (error) {
       onError({ code: error.name === 'SecurityError' ? 1 : 2 });
     }
