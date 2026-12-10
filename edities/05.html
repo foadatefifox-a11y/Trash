@@ -80,7 +80,6 @@
     let remainder = 0;
     let pullback;
     let reboundFrame;
-    let forwardTravel = 0;
     let touch;
     function scrollLimit() {
       return timeline.scrollWidth - timeline.clientWidth;
@@ -91,25 +90,24 @@
     }
     function queuePullback() {
       clearTimeout(pullback);
-      if (reducedMotion.matches || touch || forwardTravel <= 0) return;
+      if (touch || timeline.scrollLeft <= 0) return;
+      const atEnd = timeline.scrollLeft >= scrollLimit() - 2;
       pullback = setTimeout(() => {
         const from = timeline.scrollLeft;
-        const strength = resistance();
-        const distance = Math.min(
-          timeline.clientWidth * (.22 + .58 * strength),
-          forwardTravel * (.38 + .47 * strength)
-        );
-        forwardTravel = 0;
-        if (from >= scrollLimit() - 2 || distance < 1) return;
         remainder = 0;
+        if (reducedMotion.matches) {
+          timeline.scrollLeft = 0;
+          return;
+        }
         const start = performance.now();
+        const duration = Math.min(2100, 420 + 180 * Math.sqrt(from / timeline.clientWidth));
         function rebound(now) {
-          const progress = Math.min(1, (now - start) / 360);
-          timeline.scrollLeft = from - distance * (1 - (1 - progress) ** 3);
+          const progress = Math.min(1, (now - start) / duration);
+          timeline.scrollLeft = from * (1 - progress) ** 2;
           if (progress < 1) reboundFrame = requestAnimationFrame(rebound);
         }
         reboundFrame = requestAnimationFrame(rebound);
-      }, 110);
+      }, atEnd ? 1000 : 280);
     }
     function moveTimeline(delta) {
       clearTimeout(pullback);
@@ -122,12 +120,7 @@
       timeline.scrollLeft += pixels;
       const traveled = timeline.scrollLeft - before;
       remainder = traveled === pixels ? total - pixels : 0;
-      if (delta > 0) {
-        forwardTravel += Math.max(0, traveled);
-        queuePullback();
-      } else {
-        forwardTravel = 0;
-      }
+      queuePullback();
     }
     timeline.addEventListener('wheel', event => {
       if (event.ctrlKey || !event.cancelable) return;
@@ -165,9 +158,9 @@
         event.preventDefault();
         clearTimeout(pullback);
         cancelAnimationFrame(reboundFrame);
-        forwardTravel = 0;
         remainder = 0;
         timeline.scrollLeft = event.key === 'End' ? timeline.scrollWidth : 0;
+        queuePullback();
       } else if (Object.hasOwn(offsets, event.key)) {
         event.preventDefault();
         moveTimeline(offsets[event.key]);
