@@ -52,8 +52,10 @@
     .close-ad { border: 2px solid currentColor; padding: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .close-ad:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   </style>
+  <link rel="stylesheet" href="edition-home.css">
 </head>
 <body>
+  <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
   <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 168 hours.">
     <div class="track">
       <div class="rail top" aria-hidden="true"></div>
@@ -67,6 +69,7 @@
     </div>
   </main>
   <dialog class="time-ad" aria-labelledby="ad-title" aria-describedby="ad-copy">
+    <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
     <header>
       <small>Advertisement</small>
       <form method="dialog"><button class="close-ad" autofocus>Close ad ×</button></form>

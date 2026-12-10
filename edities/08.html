@@ -55,7 +55,7 @@
       color: #000; background: #fff; overflow: auto;
     }
     .result h1 { margin: 0 0 1em; font-size: clamp(21px, 2.8vw, 39px); line-height: 1.05; }
-    .result-details { position: relative; z-index: 1; width: fit-content; }
+    .result-details { margin-top: 40px; position: relative; z-index: 1; width: fit-content; }
     .result dl { margin: 0; font-size: clamp(14px, 2vw, 27px); }
     .result dl div { display: flex; gap: .3em; }
     .result dd { margin: 0; }
@@ -79,8 +79,10 @@
       .character { transition: none; }
     }
   </style>
+  <link rel="stylesheet" href="edition-home.css">
 </head>
 <body>
+  <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
   <main class="hunt" aria-label="Trashy Finds">
     <div class="hunt-field">
       <img class="character" src="../images/finds-character.png" alt="" hidden>
@@ -94,6 +96,7 @@
     <time id="find-clock"></time>
   </main>
   <dialog class="result" aria-labelledby="find-name">
+    <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
     <div class="result-details">
       <h1 id="find-name"></h1>
       <dl>

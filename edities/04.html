@@ -16,7 +16,7 @@ button[aria-pressed=true]{text-decoration:underline;text-underline-offset:.13em}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 button:disabled{opacity:.5;cursor:default}
-.dog-start{position:fixed;top:4.5%;left:2.8%;display:grid;justify-items:center;gap:.16em;text-align:center;font-size:clamp(12px,2vw,28px)}
+.dog-start{position:fixed;top:max(4.5%,54px);left:2.8%;display:grid;justify-items:center;gap:.16em;text-align:center;font-size:clamp(12px,2vw,28px)}
 .dog-start:disabled{opacity:1}
 .dog-start img{display:block;width:min(15vw,24dvh);min-width:55px;height:auto;transform-origin:50% 88%}
 .dog-drop{position:fixed;width:52px;pointer-events:none}
@@ -24,8 +24,10 @@ button:disabled{opacity:.5;cursor:default}
 @media (max-width: 650px){.tools{padding:.65rem;min-height:0}.dog-start img{width:clamp(58px,19vw,110px)}}
 </style>
 <script src="pile-design.js?v=repeat-dog-1" defer></script>
+  <link rel="stylesheet" href="edition-home.css">
 </head>
 <body>
+  <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
 <button type="button" class="dog-start" disabled><img src="../images/design-dog.webp" alt="">Touch the dog</button>
 <canvas aria-label="Place the pieces close together, click each one, then choose Join. Drag the corner to resize, hold Ctrl to stretch with the side handles, or drag the curved arrow to rotate. Select Smudge to smear the texture."></canvas>
 <div class="tools" aria-label="Design tools">
