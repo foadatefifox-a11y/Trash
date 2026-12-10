@@ -2,7 +2,7 @@
   const clock = document.querySelector('#find-clock');
   const hint = document.querySelector('#hint');
   const enable = document.querySelector('#enable-location');
-  const newSpot = document.querySelector('#new-spot');
+  const collect = document.querySelector('#collect-find');
   const result = document.querySelector('.result');
   const resultImage = document.querySelector('.result-image');
   const items = {
@@ -10,8 +10,7 @@
     banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp?v=brown' }
   };
   const earthRadius = 6371000;
-  const maxPlayableAccuracy = 60;
-  const preciseAccuracy = 1;
+  const updateTimeout = 15000;
   const firstFixTimeout = 20000;
   const storageKey = 'trashy-finds-collected';
   const collected = new Set();
@@ -30,6 +29,9 @@
   let watch = null;
   let requestId = 0;
   let firstFixTimer;
+  let staleTimer;
+  let locationInterrupted = false;
+  let readingNumber = 0;
   let fix;
   let period;
   let canCollect = false;
@@ -45,16 +47,16 @@
     return [nextLat / rad, ((nextLng / rad + 540) % 360) - 180];
   }
 
-  function startRound({ position, accuracy }) {
-    const precise = accuracy <= preciseAccuracy;
-    const spawnDistance = precise ? 1 : Math.max(8, Math.ceil(accuracy * 2.5));
-    const pickupRadius = precise ? 1 : Math.max(3, Math.ceil(accuracy * 1.25));
+  function startRound(initial) {
+    const target = randomSpot(initial.position, 1);
+    const heading = offsetMeters(initial.position, target);
+    const length = Math.hypot(heading.east, heading.south);
     return {
-      origin: position,
-      target: randomSpot(position, spawnDistance),
-      pickupRadius,
-      maxAccuracy: precise ? preciseAccuracy : Math.min(maxPlayableAccuracy, accuracy * 1.5),
-      minimumMovement: precise ? .5 : Math.max(1, pickupRadius / 2),
+      origin: initial.position,
+      originAccuracy: initial.accuracy,
+      originReading: initial.number,
+      target,
+      heading: { east: heading.east / length, south: heading.south / length },
       collected: false
     };
   }
@@ -92,50 +94,58 @@
     const pixelsPerMeter = 80;
     const maxX = Math.max(0, rect.width / 2 - 48);
     const maxY = Math.max(0, rect.height / 2 - 64);
-    marker.style.setProperty('--east', Math.max(-maxX, Math.min(maxX, offset.east * pixelsPerMeter)) + 'px');
-    marker.style.setProperty('--south', Math.max(-maxY, Math.min(maxY, offset.south * pixelsPerMeter)) + 'px');
+    const scale = Math.min(pixelsPerMeter,
+      offset.east ? maxX / Math.abs(offset.east) : Infinity,
+      offset.south ? maxY / Math.abs(offset.south) : Infinity);
+    marker.style.setProperty('--east', offset.east * scale + 'px');
+    marker.style.setProperty('--south', offset.south * scale + 'px');
   }
 
   function updateHunt() {
     canCollect = false;
+    collect.hidden = true;
     if (!fix || !period) return;
     const item = items[period === 'day' ? 'banana' : 'bottle'];
-    newSpot.disabled = fix.accuracy > maxPlayableAccuracy;
-    if (rounds[period]?.collected) {
+    const round = rounds[period] ??= startRound(fix);
+    if (round.collected) {
       marker.hidden = true;
       hint.textContent = item.name + ' collected.';
       return;
     }
-    if (fix.accuracy > maxPlayableAccuracy) {
-      marker.hidden = true;
-      hint.textContent = 'Location accuracy is ±' + Math.ceil(fix.accuracy) +
-        ' m. Waiting for an estimate within ' + maxPlayableAccuracy + ' m so the hunt can track your movement.';
-      return;
-    }
-
-    const round = rounds[period] ??= startRound(fix);
     const offset = offsetMeters(fix.position, round.target);
     const distance = Math.hypot(offset.east, offset.south);
-    const movement = offsetMeters(round.origin, fix.position);
-    const moved = Math.hypot(movement.east, movement.south) >= round.minimumMovement;
     markerImage.src = item.image;
     marker.hidden = false;
     placeMarker(offset);
-    canCollect = moved && distance <= round.pickupRadius && fix.accuracy <= round.maxAccuracy;
+    const shownDistance = distance < 10 ? distance.toFixed(1) : Math.round(distance);
+    const description = item.name + ' · ' + shownDistance + ' m away.';
+    if (locationInterrupted || performance.now() - fix.receivedAt >= updateTimeout) {
+      hint.textContent = description + ' Location updates have stopped. Waiting for a fresh reading from your laptop.';
+      return;
+    }
+
+    const movement = offsetMeters(round.origin, fix.position);
+    const toward = movement.east * round.heading.east + movement.south * round.heading.south;
+    const noise = Math.hypot(round.originAccuracy, fix.accuracy);
+    const minimumMovement = Math.max(.25, .07 * noise);
+    const pickupRadius = Math.min(20, Math.max(1, fix.accuracy));
+    const later = fix.number > round.originReading;
+    canCollect = later && toward >= minimumMovement && distance <= pickupRadius;
+    collect.hidden = !canCollect;
     if (canCollect) {
-      hint.textContent = 'Press E to collect ' + item.name + '.';
-    } else if (distance <= round.pickupRadius && fix.accuracy > round.maxAccuracy) {
-      hint.textContent = 'Location accuracy is ±' + Math.ceil(fix.accuracy) +
-        ' m. Waiting for a more precise estimate for this spot. You can choose New nearby spot to use your current accuracy.';
+      hint.textContent = description;
+    } else if (noise > 5 && (!later || toward < minimumMovement)) {
+      hint.textContent = description + ' Location accuracy is ±' + Math.ceil(fix.accuracy) +
+        ' m. Waiting for a reading that shows you moved toward the ring.';
     } else {
-      const shownDistance = distance < 10 ? distance.toFixed(1) : Math.round(distance);
-      hint.textContent = item.name + ' · ' + shownDistance + ' m away. Walk toward the pulsing ring.';
+      hint.textContent = description + ' Walk toward the pulsing ring.';
     }
   }
 
   function stopTracking() {
     requestId++;
     clearTimeout(firstFixTimer);
+    clearTimeout(staleTimer);
     if (watch !== null) navigator.geolocation.clearWatch(watch);
     watch = null;
     fix = null;
@@ -144,7 +154,8 @@
     marker.hidden = true;
     enable.disabled = false;
     enable.hidden = false;
-    newSpot.hidden = true;
+    collect.hidden = true;
+    locationInterrupted = false;
   }
 
   function failLocation(message) {
@@ -159,16 +170,21 @@
       return;
     }
     clearTimeout(firstFixTimer);
-    fix = { position: [latitude, longitude], accuracy };
+    clearTimeout(staleTimer);
+    locationInterrupted = false;
+    fix = { position: [latitude, longitude], accuracy, number: ++readingNumber, receivedAt: performance.now() };
+    staleTimer = setTimeout(() => { locationInterrupted = true; updateHunt(); }, updateTimeout);
     player.hidden = false;
     enable.hidden = true;
-    newSpot.hidden = false;
     updateHunt();
   }
 
   function onError({ code }) {
     if (code === 1) {
       failLocation('Location access was denied. Allow it in your browser’s site settings, then click Enable location again.');
+    } else if (fix) {
+      locationInterrupted = true;
+      updateHunt();
     } else if (code === 3) {
       failLocation('The location request timed out. Click Enable location to try again.');
     } else {
@@ -201,20 +217,15 @@
     }
   });
 
-  newSpot.addEventListener('click', () => {
-    if (!fix || fix.accuracy > maxPlayableAccuracy) return;
-    delete rounds[period];
-    updateHunt();
-  });
   addEventListener('pagehide', () => {
     stopTracking();
     hint.textContent = 'Enable location, then walk with your laptop to the find.';
   });
   addEventListener('focus', updateHunt);
   addEventListener('resize', updateHunt);
-  document.addEventListener('keydown', event => {
-    if (event.key.toLowerCase() !== 'e' || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-        !canCollect || !fix || result.open) return;
+  collect.addEventListener('click', () => {
+    updateHunt();
+    if (!canCollect || !fix || result.open) return;
     showFind(items[period === 'day' ? 'banana' : 'bottle']);
     updateHunt();
   });
