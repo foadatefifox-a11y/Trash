@@ -8,11 +8,8 @@
 *{box-sizing:border-box}
 body{margin:0;height:100dvh;overflow:hidden;background:#000;color:#fff;font:14px/1.35 Helvetica,Arial,sans-serif}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-canvas[data-tool=smudge]{cursor:crosshair}
 canvas:active{cursor:grabbing}
-.tools{position:fixed;top:4.5%;right:2.8%;width:clamp(104px,22vw,280px);min-height: min(56dvh,34vw);display:flex;flex-direction:column;align-items:flex-start;gap:.12em;padding:clamp(7px,1vw,18px) clamp(10px,4.7vw,68px);border:1px solid #fff;border-radius:clamp(8px,2vw,24px);font-size:clamp(15px,3vw,42px);line-height:1.04}
 button{color:#fff;background:none;border:0;padding:0;text-align:left;font:inherit;cursor:pointer}
-button[aria-pressed=true]{text-decoration:underline;text-underline-offset:.13em}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 button:disabled{opacity:.5;cursor:default}
@@ -20,22 +17,14 @@ button:disabled{opacity:.5;cursor:default}
 .dog-start:disabled{opacity:1}
 .dog-start img{display:block;width:min(15vw,24dvh);min-width:55px;height:auto;transform-origin:50% 88%}
 .dog-drop{position:fixed;width:52px;pointer-events:none}
-.join-status{font-size:clamp(11px,1vw,15px);line-height:1.2;margin-top:.7em}
-@media (max-width: 650px){.tools{padding:.65rem;min-height:0}.dog-start img{width:clamp(58px,19vw,110px)}}
+@media (max-width: 650px){.dog-start img{width:clamp(85px,30vw,155px)}}
 </style>
-<script src="pile-design.js?v=repeat-dog-1" defer></script>
+<script src="pile-design.js?v=piece-handles-2" defer></script>
   <link rel="stylesheet" href="edition-home.css">
 </head>
 <body>
   <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
-<button type="button" class="dog-start" disabled><img src="../images/design-dog.webp" alt="">Touch the dog</button>
-<canvas aria-label="Place the pieces close together, click each one, then choose Join. Drag the corner to resize, hold Ctrl to stretch with the side handles, or drag the curved arrow to rotate. Select Smudge to smear the texture."></canvas>
-<div class="tools" aria-label="Design tools">
-<button type="button" data-tool="move" aria-pressed="true">Resize</button>
-<button type="button" data-tool="rotate" aria-pressed="false">Rotate</button>
-<button type="button" data-tool="smudge" aria-pressed="false">Smudge</button>
-<button type="button" class="join" disabled>Join</button>
-<span class="join-status" role="status"></span>
-</div>
+<button type="button" class="dog-start" aria-label="Make the dog drop a piece" disabled><img src="../images/design-dog.webp" alt=""></button>
+<canvas aria-label="Select and drag a piece to move it. Drag the corner to resize, hold Ctrl to stretch with the side handles, or drag the curved arrow to rotate."></canvas>
 </body>
 </html>
