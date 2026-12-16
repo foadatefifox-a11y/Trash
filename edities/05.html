@@ -15,10 +15,6 @@
       position: relative; width: calc(var(--end) + 50vw); height: 100%;
     }
     .rail { position: absolute; left: var(--start); width: calc(var(--end) - var(--start)); height: 2px; background: white; }
-    .top { top: 23.74%; }
-    .upper { top: 41.05%; }
-    .lower { top: 58.37%; }
-    .bottom { top: 75.29%; }
     [hidden] { display: none !important; }
     .rail, .object, .hour { transform: translateY(-50%); }
     .object {
@@ -39,23 +35,6 @@
     .hour { position: absolute; top: 46.7%; translate: -50% 0; text-align: center; white-space: nowrap; font: 700 clamp(12px, 2.73dvh, 24px)/1 Helvetica, Arial, sans-serif; }
     .hour::after { content: ''; position: absolute; left: 50%; top: calc(5.25dvh + .5em); translate: -50% -50%; width: clamp(10px, 3.55dvh, 28px); aspect-ratio: 1; background: #fff; border-radius: 50%; }
     @media (max-width: 500px) { .fresh, .incense { left: 16vw; } }
-    .photo-rail {
-      display: block; height: 30px; border: 0; padding: 0; cursor: pointer;
-      color: #fff; background: linear-gradient(transparent 14px, #fff 14px 16px, transparent 16px);
-    }
-    .photo-rail::before {
-      content: '+'; position: absolute; left: 0; top: 50%; translate: -50% -50%;
-      display: grid; place-items: center; width: 24px; height: 24px;
-      border: 1px solid currentColor; border-radius: 50%; background: #000;
-      font: 18px/1 Helvetica, Arial, sans-serif;
-    }
-    .photo-rail:focus-visible { outline: 1px dashed #fff; }
-    .photo-first { top: 10%; }
-    .photo-last { top: 89%; }
-    .timeline-photo {
-      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
-      height: clamp(24px, 11dvh, 105px); width: auto; max-width: 22vw; object-fit: contain;
-    }
   </style>
   <link rel="stylesheet" href="edition-home.css">
 </head>
@@ -63,19 +42,32 @@
   <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
   <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 168 hours.">
     <div class="track">
-      <button class="rail photo-rail photo-first" type="button" aria-label="Add a photo to the upper photo line"></button>
-      <div class="rail top" aria-hidden="true"></div>
-      <div class="rail upper" aria-hidden="true"></div>
-      <div class="rail lower" aria-hidden="true"></div>
-      <div class="rail bottom" aria-hidden="true"></div>
-      <button class="rail photo-rail photo-last" type="button" aria-label="Add a photo to the lower photo line"></button>
+      <div class="rail" data-line="1" style="top: 5%" aria-hidden="true"></div>
+      <div class="rail" data-line="2" style="top: 9.7%" aria-hidden="true"></div>
+      <div class="rail" data-line="3" style="top: 14.4%" aria-hidden="true"></div>
+      <div class="rail" data-line="4" style="top: 19.1%" aria-hidden="true"></div>
+      <div class="rail" data-line="5" style="top: 23.74%" aria-hidden="true"></div>
+      <div class="rail" data-line="6" style="top: 28.1%" aria-hidden="true"></div>
+      <div class="rail" data-line="7" style="top: 32.4%" aria-hidden="true"></div>
+      <div class="rail" data-line="8" style="top: 36.7%" aria-hidden="true"></div>
+      <div class="rail" data-line="9" style="top: 41.05%" aria-hidden="true"></div>
+      <div class="rail" data-line="10" style="top: 45.4%" aria-hidden="true"></div>
+      <div class="rail" data-line="11" style="top: 49.7%" aria-hidden="true"></div>
+      <div class="rail" data-line="12" style="top: 54%" aria-hidden="true"></div>
+      <div class="rail" data-line="13" style="top: 58.37%" aria-hidden="true"></div>
+      <div class="rail" data-line="14" style="top: 62.6%" aria-hidden="true"></div>
+      <div class="rail" data-line="15" style="top: 66.8%" aria-hidden="true"></div>
+      <div class="rail" data-line="16" style="top: 71%" aria-hidden="true"></div>
+      <div class="rail" data-line="17" style="top: 75.29%" aria-hidden="true"></div>
+      <div class="rail" data-line="18" style="top: 80%" aria-hidden="true"></div>
+      <div class="rail" data-line="19" style="top: 85%" aria-hidden="true"></div>
+      <div class="rail" data-line="20" style="top: 90%" aria-hidden="true"></div>
       <img class="object incense" src="../images/time-incense.webp" alt="Incense stick">
       <img class="object ash" src="../images/time-ash.webp" alt="Ash">
       <img class="object fresh" src="../images/time-fresh.webp" alt="Fresh apple">
       <img class="object rotten" src="../images/time-rotten.webp" alt="Rotten apple after 168 hours" hidden>
     </div>
   </main>
-  <input id="timeline-photo-file" type="file" accept="image/*" hidden>
   <script>
     const timeline = document.querySelector('.timeline');
     const track = document.querySelector('.track');
@@ -103,39 +95,6 @@
     let pullback;
     let reboundFrame;
     let touch;
-    let ignoreRailClickUntil = 0;
-    const photoInput = document.querySelector('#timeline-photo-file');
-    let photoPlacement;
-    for (const rail of document.querySelectorAll('.photo-rail')) {
-      rail.addEventListener('click', event => {
-        if (event.detail && performance.now() < ignoreRailClickUntil) return;
-        clearTimeout(pullback);
-        cancelAnimationFrame(reboundFrame);
-        const box = rail.getBoundingClientRect();
-        const trackBox = track.getBoundingClientRect();
-        const clickX = event.detail ? event.clientX : timeline.clientWidth / 2;
-        const x = Math.max(box.left, Math.min(box.right, clickX));
-        photoPlacement = {
-          x: (x - trackBox.left) / trackBox.width * 100,
-          line: rail.classList.contains('photo-first') ? 'photo-first' : 'photo-last'
-        };
-        photoInput.value = '';
-        photoInput.click();
-      });
-    }
-    photoInput.addEventListener('change', () => {
-      const file = photoInput.files[0];
-      if (!file || !photoPlacement) return;
-      const photo = document.createElement('img');
-      photo.className = 'timeline-photo ' + photoPlacement.line;
-      photo.style.left = photoPlacement.x + '%';
-      photo.alt = file.name;
-      const url = URL.createObjectURL(file);
-      photo.addEventListener('load', () => { track.append(photo); URL.revokeObjectURL(url); }, { once: true });
-      photo.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
-      photo.src = url;
-      timeline.focus({ preventScroll: true });
-    });
     function scrollLimit() {
       return timeline.scrollWidth - timeline.clientWidth;
     }
@@ -189,20 +148,17 @@
       if (event.pointerType !== 'touch' || !event.isPrimary) return;
       clearTimeout(pullback);
       cancelAnimationFrame(reboundFrame);
-      touch = { id: event.pointerId, x: event.clientX, startX: event.clientX, moved: false };
-      const target = event.target.closest('.photo-rail') || timeline;
-      target.setPointerCapture(event.pointerId);
+      touch = { id: event.pointerId, x: event.clientX };
+      timeline.setPointerCapture(event.pointerId);
     });
     timeline.addEventListener('pointermove', event => {
       if (touch?.id !== event.pointerId) return;
       const delta = touch.x - event.clientX;
       touch.x = event.clientX;
-      if (Math.abs(touch.x - touch.startX) > 8) touch.moved = true;
       if (delta) moveTimeline(delta);
     });
     function endTouch(event) {
       if (touch?.id !== event.pointerId) return;
-      if (touch.moved) ignoreRailClickUntil = performance.now() + 350;
       touch = null;
       queuePullback();
     }
