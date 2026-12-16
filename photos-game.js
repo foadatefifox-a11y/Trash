@@ -1,8 +1,10 @@
 (() => {
-  const openPaper = '../images/dirty-paper-open.webp';
-  const closedPaper = '../images/dirty-paper-closed.webp';
-  const openReceipt = '../images/trashy-receipt-open.webp';
-  const closedReceipt = '../images/trashy-receipt-crumpled.webp';
+  const papers = [
+    { name: 'dirty paper', open: 'dirty-paper-open.webp', closed: 'dirty-paper-closed.webp', aspect: 1 },
+    { name: 'receipt', open: 'trashy-receipt-open.webp', closed: 'trashy-receipt-crumpled.webp', aspect: .61 },
+    { name: 'train ticket', open: 'train-ticket-flat.webp', closed: 'train-ticket-crumpled.webp', aspect: 707 / 789 },
+    { name: 'tissue', open: 'white-tissue-flat.webp', closed: 'white-tissue-crumpled.webp', aspect: 759 / 846 }
+  ];
   const wall = document.querySelector('.poster-wall');
   const piece = document.querySelector('.photo-piece');
   const guide = document.querySelector('.aim-path');
@@ -114,10 +116,10 @@
     const poster = document.createElement('button');
     poster.type = 'button';
     poster.className = 'wall-poster';
-    const isReceipt = (Math.floor(index / 2) + index) % 2 === 1;
-    const openSrc = isReceipt ? openReceipt : openPaper;
-    const closedSrc = isReceipt ? closedReceipt : closedPaper;
-    poster.setAttribute('aria-label', 'Peel off ' + (isReceipt ? 'receipt ' : 'poster ') + (index + 1));
+    const paper = papers[(index + Math.floor(index / papers.length)) % papers.length];
+    const openSrc = '../images/' + paper.open;
+    const closedSrc = '../images/' + paper.closed;
+    poster.setAttribute('aria-label', 'Peel off ' + paper.name + ' ' + (index + 1));
     poster.style.setProperty('--angle', (Math.random() * 29 - 14.5) + 'deg');
     poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5));
     poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5));
@@ -128,7 +130,7 @@
         poster.style.setProperty('--aspect', artwork.naturalWidth / artwork.naturalHeight);
       }
     };
-    poster.style.setProperty('--aspect', isReceipt ? .61 : 1);
+    poster.style.setProperty('--aspect', paper.aspect);
     artwork.addEventListener('load', fitArtwork);
     fitArtwork();
     poster.append(artwork);
