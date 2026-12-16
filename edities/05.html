@@ -94,51 +94,15 @@
     }
     timeline.addEventListener('scroll', revealAtEnd, { passive: true });
     addEventListener('resize', revealAtEnd);
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let remainder = 0;
-    let pullback;
-    let reboundFrame;
     let touch;
-    function scrollLimit() {
-      return timeline.scrollWidth - timeline.clientWidth;
-    }
-    function resistance() {
-      const limit = scrollLimit();
-      return limit > 0 ? Math.max(0, Math.min(1, timeline.scrollLeft / limit)) : 0;
-    }
-    function queuePullback() {
-      clearTimeout(pullback);
-      if (touch || timeline.scrollLeft <= 0) return;
-      const atEnd = timeline.scrollLeft >= scrollLimit() - 2;
-      pullback = setTimeout(() => {
-        const from = timeline.scrollLeft;
-        remainder = 0;
-        if (reducedMotion.matches) {
-          timeline.scrollLeft = 0;
-          return;
-        }
-        const start = performance.now();
-        const duration = Math.min(2100, 420 + 180 * Math.sqrt(from / timeline.clientWidth));
-        function rebound(now) {
-          const progress = Math.min(1, (now - start) / duration);
-          timeline.scrollLeft = from * (1 - progress) ** 2;
-          if (progress < 1) reboundFrame = requestAnimationFrame(rebound);
-        }
-        reboundFrame = requestAnimationFrame(rebound);
-      }, atEnd ? 1000 : 280);
-    }
     function moveTimeline(delta) {
-      clearTimeout(pullback);
-      cancelAnimationFrame(reboundFrame);
-      const strength = resistance();
-      const directionScale = delta > 0 ? .58 - .48 * strength ** .85 : 1;
-      const total = delta * directionScale + remainder;
+      const total = delta + remainder;
       const pixels = Math.trunc(total);
       const before = timeline.scrollLeft;
       timeline.scrollLeft += pixels;
       const traveled = timeline.scrollLeft - before;
       remainder = traveled === pixels ? total - pixels : 0;
-      queuePullback();
     }
     timeline.addEventListener('wheel', event => {
       if (event.ctrlKey || !event.cancelable) return;
@@ -154,8 +118,6 @@
     }, { passive: false });
     timeline.addEventListener('pointerdown', event => {
       if (event.pointerType !== 'touch' || !event.isPrimary) return;
-      clearTimeout(pullback);
-      cancelAnimationFrame(reboundFrame);
       touch = { id: event.pointerId, x: event.clientX, startX: event.clientX, startY: event.clientY, axis: null };
       timeline.setPointerCapture(event.pointerId);
     });
@@ -175,7 +137,6 @@
     function endTouch(event) {
       if (touch?.id !== event.pointerId) return;
       touch = null;
-      queuePullback();
     }
     timeline.addEventListener('pointerup', endTouch);
     timeline.addEventListener('pointercancel', endTouch);
@@ -185,11 +146,8 @@
       const offsets = { ArrowRight: distance * .25, ArrowLeft: -distance * .25, PageDown: distance, PageUp: -distance };
       if (event.key === 'End' || event.key === 'Home') {
         event.preventDefault();
-        clearTimeout(pullback);
-        cancelAnimationFrame(reboundFrame);
         remainder = 0;
         timeline.scrollLeft = event.key === 'End' ? timeline.scrollWidth : 0;
-        queuePullback();
       } else if (Object.hasOwn(offsets, event.key)) {
         event.preventDefault();
         moveTimeline(offsets[event.key]);
