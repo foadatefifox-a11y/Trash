@@ -23,7 +23,10 @@
     original = target.querySelector('text');
     const svg = target.querySelector('svg');
     // Read positions before splitting so kerning, size and letter shapes stay intact.
-    const positions = [...original.textContent].map((char, i) => ({char, p: original.getStartPositionOfChar(i)}));
+    const rows = [...original.querySelectorAll('tspan')];
+    const positions = (rows.length ? rows : [original]).flatMap(row =>
+      [...row.textContent].flatMap((char, index) =>
+        char.trim() ? [{ char, p: row.getStartPositionOfChar(index) }] : []));
     positions.forEach(({char, p}) => {
       if (!char.trim()) return;
       const group = document.createElementNS(ns, 'g');

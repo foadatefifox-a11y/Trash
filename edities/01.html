@@ -31,14 +31,14 @@
     .material svg { display: block; overflow: visible; }
     .material[aria-pressed="true"] svg {
       width: 90vw;
-      height: calc(90vh - 2rem);
-      height: calc(90svh - 2rem);
+      height: auto;
     }
     .material text {
       font: 900 100px Arial, Helvetica, sans-serif;
-      fill: none; stroke: currentColor; stroke-width: 0.65px;
+      fill: none; stroke: currentColor; stroke-width: 2px; stroke-linejoin: round;
       vector-effect: non-scaling-stroke;
     }
+    .material[aria-pressed="false"] text { stroke-width: .8px; }
     .material:focus-visible { outline: 1px solid currentColor; outline-offset: -4px; }
     .sound-status {
       position: fixed; bottom: 0.15rem; left: 1rem; right: 1rem;
@@ -121,29 +121,50 @@
     let wasLandscape = landscape.matches;
 
     const glyphContext = document.createElement('canvas').getContext('2d');
+    const labels = new Map([...materials].map(button => [button, button.querySelector('text').textContent]));
+    const portrait = window.matchMedia('(orientation: portrait)');
     function updateTypography() {
-      const visible = [...materials].filter(button => !button.hidden);
-      visible.forEach(button => {
+      glyphContext.font = '900 100px Arial, Helvetica, sans-serif';
+      for (const button of materials) {
+        if (button.hidden) continue;
+        const active = button.getAttribute('aria-pressed') === 'true';
         const svg = button.querySelector('svg');
-        const text = button.querySelector('text');
-        glyphContext.font = '900 100px Arial, Helvetica, sans-serif';
-        const metrics = glyphContext.measureText(text.textContent);
-        const box = {
-          x: -metrics.actualBoundingBoxLeft,
-          y: -metrics.actualBoundingBoxAscent,
-          width: metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight,
-          height: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
-        };
-        svg.setAttribute('viewBox', [box.x, box.y, box.width, box.height].join(' '));
-        if (button.getAttribute('aria-pressed') === 'false') {
-          const scale = Math.min(0.24, Math.max(1, button.clientWidth - 16) / box.width);
-          svg.style.width = box.width * scale + 'px';
-          svg.style.height = box.height * scale + 'px';
-        } else {
-          svg.style.removeProperty('width');
-          svg.style.removeProperty('height');
+        const text = svg.querySelector('text');
+        if (window.cleaningWord !== button) {
+          const label = labels.get(button);
+          const words = label.split(' ');
+          let lines = [label];
+          if (active && portrait.matches && words.length > 1) {
+            let bestWidth = Infinity;
+            for (let split = 1; split < words.length; split++) {
+              const pair = [words.slice(0, split).join(' '), words.slice(split).join(' ')];
+              const widest = Math.max(...pair.map(line => glyphContext.measureText(line).width));
+              if (widest < bestWidth) {
+                bestWidth = widest;
+                lines = pair;
+              }
+            }
+          }
+          text.replaceChildren(...lines.map((line, index) => {
+            const row = document.createElementNS(svg.namespaceURI, 'tspan');
+            row.textContent = line;
+            row.setAttribute('x', -glyphContext.measureText(line).width / 2);
+            row.setAttribute('y', index * 104);
+            return row;
+          }));
         }
-      });
+        const { x, y, width, height } = text.getBBox();
+        const padding = 3;
+        const boxWidth = width + padding * 2;
+        const boxHeight = height + padding * 2;
+        svg.setAttribute('viewBox', [x - padding, y - padding, boxWidth, boxHeight].join(' '));
+        const maxWidth = Math.max(1, active ? button.clientWidth * .9 : button.clientWidth - 16);
+        const maxHeight = Math.max(1, button.clientHeight - (active ? 32 : 8));
+        const stretch = active ? 1.65 : 1;
+        const scale = Math.min(active ? Infinity : .24, maxWidth / boxWidth, maxHeight / (boxHeight * stretch));
+        svg.style.width = boxWidth * scale + 'px';
+        svg.style.height = boxHeight * scale * stretch + 'px';
+      }
     }
     updateTypography();
     if (document.fonts) document.fonts.ready.then(updateTypography);
@@ -353,7 +374,7 @@
     });
     window.addEventListener('pagehide', stopSound);
   </script>
-  <script src="../cleanup.js?v=roach-sweep-3"></script>
+  <script src="../cleanup.js?v=outlined-rows-1"></script>
   <script src="cockroach.js?v=swarm-harder-1" defer></script>
 </body>
 </html>
