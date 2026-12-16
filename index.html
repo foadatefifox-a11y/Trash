@@ -10,7 +10,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; min-height: 100dvh; background: #000; color: #fff; display: grid; place-items: center; }
     .artboard { position: relative; width: min(100vw, 177.7778dvh); aspect-ratio: 16 / 9; overflow: hidden; }
-    .home-artwork { display: block; width: 100%; height: auto; clip-path: inset(0 .15%); }
+    .home-artwork { display: block; width: 100%; height: auto; clip-path: inset(0 .15% var(--artwork-trim, 14%)); }
     .art-layer { position: absolute; pointer-events: none; }
     .rectangle-s { left: 63.74562%; top: 8.44741%; width: 10.54323%; height: 31.92694%; }
     .clean-r { left: 24.98117%; top: 8.24074%; width: 11.92708%; height: 32.40741%; opacity: 0; animation: alternate-r 2s steps(1, end) infinite; }
@@ -71,7 +71,7 @@
     .letter-link:hover .letter-label, .letter-link:focus-visible .letter-label { opacity: 1; }
     @media (max-width: 650px) and (orientation: portrait) {
       .rectangle-s { left: 43.15342%; top: 36.14409%; width: 13.69316%; height: 10.77163%; }
-      .artboard { width: min(100vw, 46.18227dvh); aspect-ratio: 1125 / 2436; }
+      .artboard { width: min(100vw, 46.18227dvh); aspect-ratio: 1125 / 2436; --artwork-trim: 6%; }
       .t-track { left: 41.36560%; top: 3.82902%; width: 17.26880%; height: 10.77167%; }
       .clean-r { left: 42.23920%; top: 14.53227%; width: 15.49040%; height: 10.93350%; }
       .yellow-a, .yellow-a-next { left: 40.03947%; top: 25.31252%; width: 19.88711%; height: 10.93350%; }
@@ -102,7 +102,7 @@
   <main class="artboard">
     <picture>
       <source media="(max-width: 650px) and (orientation: portrait)" srcset="images/trash-bin-phone.webp" width="1125" height="2436">
-      <img class="home-artwork" src="images/trash-bin-revised.webp" alt="TRASH BIN. One man's rubbish may be another's trash." width="1920" height="1080">
+      <img class="home-artwork" src="images/trash-bin-revised.webp" alt="TRASH BIN" width="1920" height="1080">
     </picture>
     <div class="art-layer map-b" aria-hidden="true"></div>
     <div class="art-layer t-track" aria-hidden="true"></div>
