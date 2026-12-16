@@ -3,7 +3,8 @@
     { name: 'dirty paper', open: 'dirty-paper-open.webp', closed: 'dirty-paper-closed.webp', aspect: 1 },
     { name: 'receipt', open: 'trashy-receipt-open.webp', closed: 'trashy-receipt-crumpled.webp', aspect: .61 },
     { name: 'train ticket', open: 'train-ticket-flat.webp', closed: 'train-ticket-crumpled.webp', aspect: 707 / 789 },
-    { name: 'tissue', open: 'white-tissue-flat.webp', closed: 'white-tissue-crumpled.webp', aspect: 759 / 846 }
+    { name: 'tissue', open: 'white-tissue-flat.webp', closed: 'white-tissue-crumpled.webp', aspect: 759 / 846 },
+    { name: 'blue wrapper', open: 'blue-wrapper-flat.png', closed: 'blue-wrapper-crumpled.png', aspect: 787 / 897 }
   ];
   const wall = document.querySelector('.poster-wall');
   const piece = document.querySelector('.photo-piece');

@@ -34,6 +34,7 @@
     .ash { left: 44.65vw; top: var(--first-line); height: clamp(26px, 6dvh, 72px); }
     .fresh { left: 24.1vw; top: calc(var(--first-line) + var(--line-gap)); }
     .rotten { left: var(--end); top: calc(var(--first-line) + var(--line-gap)); height: clamp(34px, 8.5dvh, 105px); }
+    .banana { left: calc(var(--first) + (var(--hour) - 1) * var(--step)); top: calc(var(--first-line) + 2 * var(--line-gap)); }
     .hours-axis { position: sticky; top: 0; z-index: 1; height: 64px; background: #000; }
     .hour { position: absolute; top: 20px; translate: -50% 0; text-align: center; white-space: nowrap; font: 700 clamp(12px, 2.73dvh, 24px)/1 Helvetica, Arial, sans-serif; }
     .hour::after { content: ''; position: absolute; left: 50%; top: calc(1em + 12px); translate: -50% -50%; width: 10px; aspect-ratio: 1; background: #fff; border-radius: 50%; }
@@ -70,6 +71,8 @@
       <img class="object ash" src="../images/time-ash.webp" alt="Ash">
       <img class="object fresh" src="../images/time-fresh.webp" alt="Fresh apple">
       <img class="object rotten" src="../images/time-rotten.webp" alt="Rotten apple after 168 hours" hidden>
+      <img class="object banana" style="--hour: 1" src="../images/time-fresh-banana.png" alt="Fresh banana at hour 1">
+      <img class="object banana" style="--hour: 48" src="../images/finds-banana-natural.webp" alt="Brown banana at hour 48">
     </div>
   </main>
   <script>
