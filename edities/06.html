@@ -32,11 +32,6 @@
       padding: 0; border: 0; background: transparent; cursor: pointer;
     }
     .pin img { display: block; position: absolute; bottom: 50%; width: auto; height: 138%; }
-    .pin-offset { translate: -100% 0; }
-    .pin-offset::before {
-      content: ''; position: absolute; top: 50%; left: 50%; width: 100%; height: 1px;
-      background: #ff3948; pointer-events: none;
-    }
     .pin::after {
       content: ''; width: 42%; aspect-ratio: 1; border-radius: 50%; background: #ff3948;
       box-shadow: 0 0 7px 2px #f32936; animation: flash 1.8s ease-in-out infinite alternate;
@@ -88,7 +83,7 @@
       <button class="pin" type="button" style="--x:54.68%;--y:28.05%" aria-label="51.04661° N, 3.72079° E" aria-controls="bottle" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
       <button class="pin" type="button" style="--x:57.42%;--y:35.72%" aria-label="Approximately 51.0429° N, 3.7111° E" aria-controls="plastic" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
       <button class="pin" type="button" style="--x:62.91%;--y:37.74%" aria-label="Approximately 51.0360° N, 3.7100° E" aria-controls="sint-pieters" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
-      <button class="pin pin-offset" type="button" style="--x:54.68%;--y:32.48%" aria-label="Approximately 51.04639° N, 3.71471° E" aria-controls="bijlokehof-street" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
+      <button class="pin" type="button" style="--x:54.68%;--y:32.48%" aria-label="Approximately 51.04639° N, 3.71471° E" aria-controls="bijlokehof-street" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
       <button class="pin" type="button" style="--x:50.01%;--y:29.55%" aria-label="Approximately 51.05222° N, 3.71733° E" aria-controls="luca-gent" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
     </section>
     <section aria-live="polite">
