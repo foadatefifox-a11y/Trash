@@ -8,7 +8,19 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #000; color: #fff; font: 16px/1.35 Helvetica, Arial, sans-serif; }
-    .layout { position: relative; width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; }
+    .layout { position: relative; width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; touch-action: none; cursor: grab; }
+    .layout:active { cursor: grabbing; }
+    .map-world { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
+    .map-controls {
+      position: fixed; z-index: 20; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+      display: flex; gap: 5px;
+    }
+    .map-controls button {
+      width: 44px; height: 44px; background: #000; color: #fff;
+      border: 1px solid #fff; font: 24px/1 Helvetica, Arial, sans-serif; cursor: pointer;
+    }
+    .map-controls button:disabled { opacity: .4; cursor: default; }
+    .map-controls button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     .map-art {
       position: absolute; left: -46.7%; top: -74.7%; height: auto; width: 121.38%;
       transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%);
@@ -53,8 +65,14 @@
 </head>
 <body>
   <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
+  <div class="map-controls" role="group" aria-label="Map zoom">
+    <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+    <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+  </div>
   <main class="layout" aria-label="Trashy Locations">
-    <img class="map-art" src="../images/locations-map.webp" alt="White street map of Ghent">
+    <div class="map-world">
+      <img class="map-art" src="../images/locations-map-vector.svg" width="577" height="716" alt="White street map of Ghent">
+    </div>
     <section aria-label="Photo locations">
       <button class="pin" type="button" style="--x:54.95%;--y:31.75%" aria-label="51.0461° N, 3.7158° E" aria-controls="paper" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
       <button class="pin" type="button" style="--x:54.68%;--y:28.05%" aria-label="51.04661° N, 3.72079° E" aria-controls="bottle" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
@@ -76,34 +94,130 @@
     </section>
   </main>
   <script>
-    const pins = [...document.querySelectorAll('.pin')];
-    const locations = pins.map(pin => ({
+    const layout = document.querySelector('.layout');
+    const world = document.querySelector('.map-world');
+    const map = document.querySelector('.map-art');
+    const zoomOut = document.querySelector('#zoom-out');
+    const zoomIn = document.querySelector('#zoom-in');
+    const locations = [...document.querySelectorAll('.pin')].map(pin => ({
       pin,
-      photo: document.getElementById(pin.getAttribute('aria-controls'))
+      photo: document.getElementById(pin.getAttribute('aria-controls')),
+      x: parseFloat(pin.style.getPropertyValue('--x')) / 100,
+      y: parseFloat(pin.style.getPropertyValue('--y')) / 100
     }));
-    function placePhotos() {
-      for (const { pin, photo } of locations) {
-        if (photo.hidden) continue;
-        photo.classList.remove('below-pin');
-        photo.classList.toggle('below-pin', photo.getBoundingClientRect().top < pin.closest('.layout').getBoundingClientRect().top);
-      }
+    const minZoom = .42;
+    const maxZoom = 3.2;
+    let zoom = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    function visibleArea() {
+      const box = layout.getBoundingClientRect();
+      return {
+        box,
+        left: Math.max(0, -box.left),
+        right: Math.min(box.width, innerWidth - box.left),
+        top: Math.max(0, -box.top),
+        bottom: Math.min(box.height, innerHeight - box.top)
+      };
     }
-    addEventListener('resize', placePhotos);
-    for (const location of locations) {
-      const { pin, photo } = location;
-      for (const axis of ['--x', '--y']) {
-        photo.style.setProperty(axis, pin.style.getPropertyValue(axis));
+
+    function constrain(offset, start, length, min, max) {
+      const drawn = length * zoom;
+      if (drawn <= max - min) return (min + max - drawn) / 2 - start * zoom;
+      return Math.max(max - (start + length) * zoom, Math.min(min - start * zoom, offset));
+    }
+
+    function render() {
+      const { box, left, right, top, bottom } = visibleArea();
+      if (map.offsetHeight && map.offsetWidth) {
+        // The upright source image is rotated a quarter turn.
+        offsetX = constrain(offsetX, map.offsetLeft, map.offsetHeight, left, right);
+        offsetY = constrain(offsetY, map.offsetTop, map.offsetWidth, top, bottom);
       }
-      pin.addEventListener('click', () => {
-        const opening = photo.hidden;
+      world.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoom})`;
+      for (const { pin, photo, x, y } of locations) {
+        const pinX = x * box.width * zoom + offsetX;
+        const pinY = y * box.height * zoom + offsetY;
+        pin.style.left = pinX + 'px';
+        pin.style.top = pinY + 'px';
+        if (photo.hidden) continue;
+        const half = photo.offsetWidth / 2;
+        photo.style.left = Math.max(left + half, Math.min(right - half, pinX)) + 'px';
+        photo.style.top = pinY + 'px';
+        photo.classList.remove('below-pin');
+        photo.classList.toggle('below-pin', photo.getBoundingClientRect().top < box.top + top);
+      }
+      zoomOut.disabled = zoom <= minZoom;
+      zoomIn.disabled = zoom >= maxZoom;
+    }
+
+    function zoomAt(next, fromX, fromY, toX = fromX, toY = fromY) {
+      next = Math.max(minZoom, Math.min(maxZoom, next));
+      const ratio = next / zoom;
+      offsetX = toX - (fromX - offsetX) * ratio;
+      offsetY = toY - (fromY - offsetY) * ratio;
+      zoom = next;
+      render();
+    }
+
+    function zoomFromCenter(factor) {
+      const area = visibleArea();
+      zoomAt(zoom * factor, (area.left + area.right) / 2, (area.top + area.bottom) / 2);
+    }
+
+    zoomOut.addEventListener('click', () => zoomFromCenter(1 / 1.28));
+    zoomIn.addEventListener('click', () => zoomFromCenter(1.28));
+    layout.addEventListener('wheel', event => {
+      if (event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      const { box } = visibleArea();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.height : 1;
+      const factor = Math.exp(Math.max(-.25, Math.min(.25, -event.deltaY * unit * .002)));
+      zoomAt(zoom * factor, event.clientX - box.left, event.clientY - box.top);
+    }, { passive: false });
+
+    const pointers = new Map();
+    function localPoint(event) {
+      const { box } = visibleArea();
+      return { x: event.clientX - box.left, y: event.clientY - box.top };
+    }
+    function grip() {
+      const [a, b] = pointers.values();
+      return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) } : a;
+    }
+    layout.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button') || pointers.size >= 2) return;
+      pointers.set(event.pointerId, localPoint(event));
+      layout.setPointerCapture(event.pointerId);
+    });
+    layout.addEventListener('pointermove', event => {
+      if (!pointers.has(event.pointerId)) return;
+      const previous = grip();
+      pointers.set(event.pointerId, localPoint(event));
+      const next = grip();
+      const ratio = previous.distance ? next.distance / previous.distance : 1;
+      zoomAt(zoom * ratio, previous.x, previous.y, next.x, next.y);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      layout.addEventListener(type, event => { pointers.delete(event.pointerId); });
+    }
+
+    for (const location of locations) {
+      location.pin.addEventListener('click', () => {
+        const opening = location.photo.hidden;
         for (const item of locations) {
           const selected = opening && item === location;
           item.pin.setAttribute('aria-pressed', String(selected));
           item.photo.hidden = !selected;
         }
-        placePhotos();
+        render();
       });
+      location.photo.querySelector('img').addEventListener('load', render);
     }
+    map.addEventListener('load', render);
+    addEventListener('resize', render);
+    render();
   </script>
 </body>
 </html>
