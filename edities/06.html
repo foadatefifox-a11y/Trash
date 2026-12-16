@@ -41,7 +41,7 @@
     .pin:focus-visible { outline: 1px solid #fff; border-radius: 50%; }
     @keyframes flash { from { opacity: .42; } to { opacity: 1; } }
     figure {
-      position: absolute; z-index: 1; margin: 0; width: 14.5%; left: var(--x); top: var(--y);
+      position: absolute; z-index: 2; margin: 0; width: 14.5%; left: var(--x); top: var(--y);
       transform: translate(-50%, calc(-100% - clamp(29px, 3cqw, 50px))); box-shadow: 0 2px 8px #000a;
       pointer-events: none;
     }
@@ -52,6 +52,11 @@
       background: linear-gradient(transparent, #000b); text-align: center;
       font-size: clamp(8px, .75vw, 16px); white-space: nowrap; font-variant-numeric: tabular-nums;
     }
+    figcaption a {
+      color: inherit; pointer-events: auto; cursor: pointer;
+      display: inline-block; padding: .18em .15em; text-underline-offset: .15em;
+    }
+    figcaption a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
     @media (max-width: 650px) and (orientation: portrait) {
       .layout { width: 230vw; flex: none; }
       body { display: flex; justify-content: center; align-items: center; overflow-x: hidden; }
@@ -81,15 +86,15 @@
     <section aria-live="polite">
       <figure id="paper" hidden>
         <img src="../images/loc-paper.webp" alt="A hand holding a scrap of paper in front of a fence">
-        <figcaption>51.0461° N, 3.7158° E</figcaption>
+        <figcaption><a href="https://www.google.com/maps/search/?api=1&amp;query=51.0461%2C3.7158" target="_blank" rel="noopener">51.0461° N, 3.7158° E</a></figcaption>
       </figure>
       <figure id="bottle" hidden>
         <img src="../images/loc-bottle.webp" alt="A green bottle held above the quay">
-        <figcaption>51.04661° N, 3.72079° E</figcaption>
+        <figcaption><a href="https://www.google.com/maps/search/?api=1&amp;query=51.04661%2C3.72079" target="_blank" rel="noopener">51.04661° N, 3.72079° E</a></figcaption>
       </figure>
       <figure id="plastic" hidden>
         <img src="../images/loc-plastic.webp" alt="Clear plastic held above a path beside the river">
-        <figcaption>≈ 51.0429° N, 3.7111° E</figcaption>
+        <figcaption><a href="https://www.google.com/maps/search/?api=1&amp;query=51.0429%2C3.7111" target="_blank" rel="noopener">≈ 51.0429° N, 3.7111° E</a></figcaption>
       </figure>
     </section>
   </main>
@@ -187,7 +192,7 @@
       return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) } : a;
     }
     layout.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || event.target.closest('button') || pointers.size >= 2) return;
+      if (event.button !== 0 || event.target.closest('button, a') || pointers.size >= 2) return;
       pointers.set(event.pointerId, localPoint(event));
       layout.setPointerCapture(event.pointerId);
     });
