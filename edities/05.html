@@ -39,18 +39,23 @@
     .hour { position: absolute; top: 46.7%; translate: -50% 0; text-align: center; white-space: nowrap; font: 700 clamp(12px, 2.73dvh, 24px)/1 Helvetica, Arial, sans-serif; }
     .hour::after { content: ''; position: absolute; left: 50%; top: calc(5.25dvh + .5em); translate: -50% -50%; width: clamp(10px, 3.55dvh, 28px); aspect-ratio: 1; background: #fff; border-radius: 50%; }
     @media (max-width: 500px) { .fresh, .incense { left: 16vw; } }
-    .time-ad {
-      width: min(430px, calc(100vw - 32px)); padding: clamp(20px, 5vw, 36px);
-      border: 3px solid #111; box-shadow: 7px 7px 0 #111;
-      background: var(--ad-color, #ffdb4d); color: #141414;
+    .photo-rail {
+      display: block; height: 30px; border: 0; padding: 0; cursor: pointer;
+      color: #fff; background: linear-gradient(transparent 14px, #fff 14px 16px, transparent 16px);
     }
-    .time-ad::backdrop { background: #000a; }
-    .time-ad header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .time-ad small { font: 700 12px/1 monospace; text-transform: uppercase; }
-    .time-ad h2 { font-size: clamp(30px, 7vw, 53px); line-height: .96; letter-spacing: -.05em; margin: .55em 0 .25em; }
-    .time-ad p { margin: 0; max-width: 29ch; }
-    .close-ad { border: 2px solid currentColor; padding: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-    .close-ad:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .photo-rail::before {
+      content: '+'; position: absolute; left: 0; top: 50%; translate: -50% -50%;
+      display: grid; place-items: center; width: 24px; height: 24px;
+      border: 1px solid currentColor; border-radius: 50%; background: #000;
+      font: 18px/1 Helvetica, Arial, sans-serif;
+    }
+    .photo-rail:focus-visible { outline: 1px dashed #fff; }
+    .photo-first { top: 10%; }
+    .photo-last { top: 89%; }
+    .timeline-photo {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      height: clamp(24px, 11dvh, 105px); width: auto; max-width: 22vw; object-fit: contain;
+    }
   </style>
   <link rel="stylesheet" href="edition-home.css">
 </head>
@@ -58,25 +63,19 @@
   <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
   <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 168 hours.">
     <div class="track">
+      <button class="rail photo-rail photo-first" type="button" aria-label="Add a photo to the upper photo line"></button>
       <div class="rail top" aria-hidden="true"></div>
       <div class="rail upper" aria-hidden="true"></div>
       <div class="rail lower" aria-hidden="true"></div>
       <div class="rail bottom" aria-hidden="true"></div>
+      <button class="rail photo-rail photo-last" type="button" aria-label="Add a photo to the lower photo line"></button>
       <img class="object incense" src="../images/time-incense.webp" alt="Incense stick">
       <img class="object ash" src="../images/time-ash.webp" alt="Ash">
       <img class="object fresh" src="../images/time-fresh.webp" alt="Fresh apple">
       <img class="object rotten" src="../images/time-rotten.webp" alt="Rotten apple after 168 hours" hidden>
     </div>
   </main>
-  <dialog class="time-ad" aria-labelledby="ad-title" aria-describedby="ad-copy">
-    <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
-    <header>
-      <small>Advertisement</small>
-      <form method="dialog"><button class="close-ad" autofocus>Close ad ×</button></form>
-    </header>
-    <h2 id="ad-title"></h2>
-    <p id="ad-copy"></p>
-  </dialog>
+  <input id="timeline-photo-file" type="file" accept="image/*" hidden>
   <script>
     const timeline = document.querySelector('.timeline');
     const track = document.querySelector('.track');
@@ -104,44 +103,37 @@
     let pullback;
     let reboundFrame;
     let touch;
-    const ad = document.querySelector('.time-ad');
-    const adTitle = document.querySelector('#ad-title');
-    const adCopy = document.querySelector('#ad-copy');
-    const ads = [
-      { title: 'Buy more time!', copy: 'Sixty extra seconds. Already used.', color: '#ffdb4d' },
-      { title: 'Rotten apples!', copy: 'Aged for 168 hours. Picked last week.', color: '#c5f956' },
-      { title: 'Premium nothing', copy: 'Now with even less included.', color: '#ffaac8' },
-      { title: 'Need a break?', copy: 'Congratulations. You’re having one.', color: '#a3deff' }
-    ];
-    let lastAd = -1;
-    let adDistance = 0;
-    let nextAd = randomAdDistance();
-
-    function randomAdDistance() {
-      return 3 + Math.random() * 4;
+    let ignoreRailClickUntil = 0;
+    const photoInput = document.querySelector('#timeline-photo-file');
+    let photoPlacement;
+    for (const rail of document.querySelectorAll('.photo-rail')) {
+      rail.addEventListener('click', event => {
+        if (event.detail && performance.now() < ignoreRailClickUntil) return;
+        clearTimeout(pullback);
+        cancelAnimationFrame(reboundFrame);
+        const box = rail.getBoundingClientRect();
+        const trackBox = track.getBoundingClientRect();
+        const clickX = event.detail ? event.clientX : timeline.clientWidth / 2;
+        const x = Math.max(box.left, Math.min(box.right, clickX));
+        photoPlacement = {
+          x: (x - trackBox.left) / trackBox.width * 100,
+          line: rail.classList.contains('photo-first') ? 'photo-first' : 'photo-last'
+        };
+        photoInput.value = '';
+        photoInput.click();
+      });
     }
-
-    function showAd() {
-      const choices = ads.filter((_, index) => index !== lastAd);
-      const offer = choices[Math.floor(Math.random() * choices.length)];
-      lastAd = ads.indexOf(offer);
-      adTitle.textContent = offer.title;
-      adCopy.textContent = offer.copy;
-      ad.style.setProperty('--ad-color', offer.color);
-      adDistance = 0;
-      nextAd = randomAdDistance();
-      clearTimeout(pullback);
-      cancelAnimationFrame(reboundFrame);
-      if (touch) {
-        const { id } = touch;
-        touch = null;
-        if (timeline.hasPointerCapture(id)) timeline.releasePointerCapture(id);
-      }
-      ad.showModal();
-      queuePullback();
-    }
-
-    ad.addEventListener('close', () => {
+    photoInput.addEventListener('change', () => {
+      const file = photoInput.files[0];
+      if (!file || !photoPlacement) return;
+      const photo = document.createElement('img');
+      photo.className = 'timeline-photo ' + photoPlacement.line;
+      photo.style.left = photoPlacement.x + '%';
+      photo.alt = file.name;
+      const url = URL.createObjectURL(file);
+      photo.addEventListener('load', () => { track.append(photo); URL.revokeObjectURL(url); }, { once: true });
+      photo.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
+      photo.src = url;
       timeline.focus({ preventScroll: true });
     });
     function scrollLimit() {
@@ -173,7 +165,6 @@
       }, atEnd ? 1000 : 280);
     }
     function moveTimeline(delta) {
-      if (ad.open) return;
       clearTimeout(pullback);
       cancelAnimationFrame(reboundFrame);
       const strength = resistance();
@@ -184,13 +175,6 @@
       timeline.scrollLeft += pixels;
       const traveled = timeline.scrollLeft - before;
       remainder = traveled === pixels ? total - pixels : 0;
-      if (delta > 0) {
-        adDistance += Math.min(delta / timeline.clientWidth, 1);
-        if (adDistance >= nextAd && timeline.scrollLeft < scrollLimit() - 2) {
-          showAd();
-          return;
-        }
-      }
       queuePullback();
     }
     timeline.addEventListener('wheel', event => {
@@ -202,20 +186,23 @@
       moveTimeline(delta * unit);
     }, { passive: false });
     timeline.addEventListener('pointerdown', event => {
-      if (ad.open || event.pointerType !== 'touch' || !event.isPrimary) return;
+      if (event.pointerType !== 'touch' || !event.isPrimary) return;
       clearTimeout(pullback);
       cancelAnimationFrame(reboundFrame);
-      touch = { id: event.pointerId, x: event.clientX };
-      timeline.setPointerCapture(event.pointerId);
+      touch = { id: event.pointerId, x: event.clientX, startX: event.clientX, moved: false };
+      const target = event.target.closest('.photo-rail') || timeline;
+      target.setPointerCapture(event.pointerId);
     });
     timeline.addEventListener('pointermove', event => {
       if (touch?.id !== event.pointerId) return;
       const delta = touch.x - event.clientX;
       touch.x = event.clientX;
+      if (Math.abs(touch.x - touch.startX) > 8) touch.moved = true;
       if (delta) moveTimeline(delta);
     });
     function endTouch(event) {
       if (touch?.id !== event.pointerId) return;
+      if (touch.moved) ignoreRailClickUntil = performance.now() + 350;
       touch = null;
       queuePullback();
     }
@@ -223,7 +210,6 @@
     timeline.addEventListener('pointercancel', endTouch);
     timeline.addEventListener('lostpointercapture', endTouch);
     timeline.addEventListener('keydown', event => {
-      if (ad.open) return;
       const distance = timeline.clientWidth;
       const offsets = { ArrowRight: distance * .25, ArrowLeft: -distance * .25, PageDown: distance, PageUp: -distance };
       if (event.key === 'End' || event.key === 'Home') {
