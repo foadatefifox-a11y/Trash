@@ -39,6 +39,13 @@
       vector-effect: non-scaling-stroke;
     }
     .material[aria-pressed="false"] text { stroke-width: .8px; }
+    @media (hover: hover) and (pointer: fine) {
+      .material[aria-pressed="true"] svg {
+        height: calc(90vh - 2rem);
+        height: calc(90svh - 2rem);
+      }
+      .material[aria-pressed="true"] text { stroke-width: .65px; }
+    }
     .material:focus-visible { outline: 1px solid currentColor; outline-offset: -4px; }
     .sound-status {
       position: fixed; bottom: 0.15rem; left: 1rem; right: 1rem;
@@ -123,6 +130,7 @@
     const glyphContext = document.createElement('canvas').getContext('2d');
     const labels = new Map([...materials].map(button => [button, button.querySelector('text').textContent]));
     const portrait = window.matchMedia('(orientation: portrait)');
+    const desktop = window.matchMedia('(hover: hover) and (pointer: fine)');
     function updateTypography() {
       glyphContext.font = '900 100px Arial, Helvetica, sans-serif';
       for (const button of materials) {
@@ -130,6 +138,19 @@
         const active = button.getAttribute('aria-pressed') === 'true';
         const svg = button.querySelector('svg');
         const text = svg.querySelector('text');
+        if (active && desktop.matches) {
+          const label = labels.get(button);
+          if (window.cleaningWord !== button) text.textContent = label;
+          const metrics = glyphContext.measureText(label);
+          svg.setAttribute('viewBox', [
+            -metrics.actualBoundingBoxLeft, -metrics.actualBoundingBoxAscent,
+            metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight,
+            metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
+          ].join(' '));
+          svg.style.removeProperty('width');
+          svg.style.removeProperty('height');
+          continue;
+        }
         if (window.cleaningWord !== button) {
           const label = labels.get(button);
           const words = label.split(' ');
