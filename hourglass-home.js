@@ -10,20 +10,18 @@
   let settlingTime = 0;
   const settleAfter = 2.4;
   let shakeX = 0;
-  let shakeY = 0;
-  let jostle = 0;
 
   function reset() {
     cancelAnimationFrame(frame);
     previous = 0;
     settlingTime = 0;
     frame = 0;
-    shakeX = shakeY = jostle = 0;
+    shakeX = 0;
     grains = Array.from({ length: 680 }, (_, index) => {
       const [left, right] = stems[index % 2];
       const homeX = left + Math.random() * (right - left);
       return {
-        left, right, x: homeX, homeX, phase: Math.random() * Math.PI * 2,
+        left, right, x: homeX, homeX,
         y: 2 + Math.random() * 72, vx: (Math.random() - .5) * 11,
         vy: 15 + Math.random() * 28, size: .62 + Math.random() * .58,
         color: palette[index % palette.length]
@@ -42,7 +40,7 @@
     grains.sort((a, b) => b.y - a.y);
     for (const grain of grains) {
       grain.vx = Math.max(-32, Math.min(32, (grain.vx + (shakeX + (grain.homeX - grain.x) * 145) * dt) * .91));
-      grain.vy = Math.min(290, grain.vy + (210 + shakeY) * dt);
+      grain.vy = Math.min(290, grain.vy + 210 * dt);
       grain.x += grain.vx * dt;
       if (grain.x < grain.left || grain.x > grain.right) {
         grain.x = Math.max(grain.left, Math.min(grain.right, grain.x));
@@ -59,8 +57,6 @@
       }
     }
     shakeX *= Math.exp(-dt * 4);
-    shakeY *= Math.exp(-dt * 4);
-    jostle *= Math.exp(-dt * 7);
   }
 
   function paint() {
@@ -68,8 +64,7 @@
     for (const grain of grains) {
       if (grain.y < 0) continue;
       context.fillStyle = grain.color;
-      const lift = jostle * (1 + Math.sin(previous * .045 + grain.phase)) / 2;
-      context.fillRect(grain.x, Math.max(2, grain.y - lift), grain.size, grain.size);
+      context.fillRect(grain.x, grain.y, grain.size, grain.size);
     }
   }
 
@@ -92,20 +87,19 @@
   let lastMotion = -Infinity;
   let lastImpulse = -Infinity;
   let sensorSeen = false;
-  function shake(x, y, z) {
-    const power = Math.hypot(x, y, z * .8);
-    if (power < .28) return;
+  function shake(x, y) {
+    const angle = (window.screen?.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+    const sideways = x * Math.cos(angle) - y * Math.sin(angle);
+    if (Math.abs(sideways) < .22) return;
     const now = performance.now();
     if (now - lastImpulse < 60) return;
     lastImpulse = now;
     settlingTime = 0;
     const strength = reduce.matches ? .65 : 1;
-    shakeX = Math.max(-300, Math.min(300, shakeX + x * 34 * strength));
-    shakeY = Math.max(-65, Math.min(65, -y * 18 * strength));
-    jostle = Math.min(10, (3 + power * 2) * strength);
+    shakeX = Math.max(-520, Math.min(520, sideways * 95 * strength));
     if (!frame) frame = requestAnimationFrame(tick);
     for (const grain of grains) {
-      grain.vx += Math.max(-24, Math.min(24, x * 7));
+      grain.vx += Math.max(-24, Math.min(24, sideways * 8));
     }
   }
 
@@ -123,7 +117,7 @@
     });
     gravity = current;
     if (Math.hypot(...acceleration) > .28) lastMotion = performance.now();
-    shake(...acceleration);
+    shake(acceleration[0], acceleration[1]);
   }
 
   function orientation({ beta, gamma }) {
@@ -133,7 +127,7 @@
     previousTilt = { beta, gamma };
     if (!previous || performance.now() - lastMotion < 200) return;
     const delta = (next, old) => ((next - old + 540) % 360) - 180;
-    shake(delta(gamma, previous.gamma) * .32, delta(beta, previous.beta) * .32, 0);
+    shake(delta(gamma, previous.gamma) * .32, delta(beta, previous.beta) * .32);
   }
 
   window.addEventListener('devicemotion', motion);
