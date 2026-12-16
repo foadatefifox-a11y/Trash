@@ -6,8 +6,7 @@
   const result = document.querySelector('.result');
   const resultImage = document.querySelector('.result-image');
   const items = {
-    bottle: { name: 'Jupiler Bottle', type: 'glass', speciality: '−30 sanity', rarity: 'uncommon', period: 'night', image: '../images/finds-bottle.webp' },
-    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', period: 'day', image: '../images/finds-banana-natural.webp?v=brown' }
+    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', image: '../images/finds-banana-natural.webp?v=brown' }
   };
   const earthRadius = 6371000;
   const updateTimeout = 15000;
@@ -68,7 +67,7 @@
 
   function showFind(item) {
     rounds[period].collected = true;
-    collected.add(item.period === 'day' ? 'banana' : 'bottle');
+    collected.add('banana');
     try {
       localStorage.setItem(storageKey, JSON.stringify([...collected]));
     } catch { /* The current session still keeps the collection. */ }
@@ -78,10 +77,10 @@
     const rarity = document.querySelector('#find-rarity');
     rarity.textContent = item.rarity;
     rarity.dataset.rarity = item.rarity;
-    document.querySelector('#find-period').textContent = item.period;
+    document.querySelector('#find-period').textContent = period;
     resultImage.src = item.image;
     resultImage.alt = item.name;
-    resultImage.dataset.id = item.period === 'day' ? 'banana' : 'bottle';
+    resultImage.dataset.id = 'banana';
     result.showModal();
   }
 
@@ -111,7 +110,7 @@
     canCollect = false;
     collect.hidden = true;
     if (!fix || !period) return;
-    const item = items[period === 'day' ? 'banana' : 'bottle'];
+    const item = items.banana;
     const round = rounds[period] ??= startRound(fix);
     placeScene(round, fix.position);
     if (round.collected) {
@@ -284,7 +283,7 @@
   collect.addEventListener('click', () => {
     updateHunt();
     if (!canCollect || !fix || result.open) return;
-    showFind(items[period === 'day' ? 'banana' : 'bottle']);
+    showFind(items.banana);
     updateHunt();
   });
   watchTrashClock(({ time, period: next }) => {
