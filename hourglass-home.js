@@ -76,7 +76,7 @@
     advance(dt);
     paint();
     settlingTime += dt;
-    if (settlingTime < settleAfter) {
+    if (settlingTime < (reduce.matches ? 1 : settleAfter)) {
       frame = requestAnimationFrame(tick);
     } else {
       frame = 0;
@@ -85,44 +85,72 @@
   }
 
   let gravity;
+  let previousTilt;
+  let lastMotion = -Infinity;
   let lastImpulse = -Infinity;
-  function motion(event) {
-    if (reduce.matches) return;
-    const raw = event.acceleration;
-    const g = event.accelerationIncludingGravity;
-    const hasGravity = Number.isFinite(g?.x) && Number.isFinite(g?.y);
-    const delta = hasGravity && gravity ? { x: g.x - gravity.x, y: g.y - gravity.y } : { x: 0, y: 0 };
-    if (hasGravity) gravity = { x: g.x, y: g.y };
-    const x = Number.isFinite(raw?.x) && Math.abs(raw.x) > Math.abs(delta.x) ? raw.x : delta.x;
-    const y = Number.isFinite(raw?.y) && Math.abs(raw.y) > Math.abs(delta.y) ? raw.y : delta.y;
-    const power = Math.hypot(x, y, Number.isFinite(raw?.z) ? raw.z * .65 : 0);
-    if (power < .65) return;
+  let sensorSeen = false;
+  function shake(x, y, z) {
+    const power = Math.hypot(x, y, z * .8);
+    if (power < .28) return;
     const now = performance.now();
-    if (now - lastImpulse < 75) return;
+    if (now - lastImpulse < 60) return;
     lastImpulse = now;
     settlingTime = 0;
-    shakeX = Math.max(-300, Math.min(300, shakeX + x * 42));
-    shakeY = Math.max(-430, shakeY - power * 37);
+    const strength = reduce.matches ? .65 : 1;
+    shakeX = Math.max(-300, Math.min(300, shakeX + x * 55 * strength));
+    shakeY = Math.max(-430, shakeY - power * 52 * strength);
     if (!frame) frame = requestAnimationFrame(tick);
-    const bounce = Math.min(78, power * 19);
+    const bounce = Math.min(100, (24 + power * 23) * strength);
     for (const grain of grains) {
       grain.vy -= bounce * (.4 + Math.random() * .6);
-      grain.vx += Math.max(-35, Math.min(35, x * 8)) + (Math.random() - .5) * bounce;
+      grain.vx += Math.max(-42, Math.min(42, x * 11)) + (Math.random() - .5) * bounce;
     }
   }
 
-  if (matchMedia('(pointer: coarse)').matches && typeof window.DeviceMotionEvent === 'function') {
-    if (typeof DeviceMotionEvent.requestPermission === 'function') {
-      document.addEventListener('click', async () => {
-        try {
-          if (await DeviceMotionEvent.requestPermission() === 'granted') {
-            window.addEventListener('devicemotion', motion);
-          }
-        } catch { /* The sand still falls normally. */ }
-      }, { once: true, capture: true });
-    } else {
-      window.addEventListener('devicemotion', motion);
-    }
+  function motion(event) {
+    const raw = event.acceleration;
+    const current = event.accelerationIncludingGravity;
+    const axes = ['x', 'y', 'z'];
+    if (!axes.some(axis => Number.isFinite(raw?.[axis]) || Number.isFinite(current?.[axis]))) return;
+    sensorSeen = true;
+    const acceleration = axes.map(axis => {
+      const delta = Number.isFinite(current?.[axis]) && Number.isFinite(gravity?.[axis])
+        ? current[axis] - gravity[axis] : 0;
+      const direct = raw?.[axis];
+      return Number.isFinite(direct) && Math.abs(direct) > Math.abs(delta) ? direct : delta;
+    });
+    gravity = current;
+    if (Math.hypot(...acceleration) > .28) lastMotion = performance.now();
+    shake(...acceleration);
+  }
+
+  function orientation({ beta, gamma }) {
+    if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+    sensorSeen = true;
+    const previous = previousTilt;
+    previousTilt = { beta, gamma };
+    if (!previous || performance.now() - lastMotion < 200) return;
+    const delta = (next, old) => ((next - old + 540) % 360) - 180;
+    shake(delta(gamma, previous.gamma) * .32, delta(beta, previous.beta) * .32, 0);
+  }
+
+  window.addEventListener('devicemotion', motion);
+  window.addEventListener('deviceorientation', orientation);
+  const permissionAPI = typeof window.DeviceMotionEvent?.requestPermission === 'function'
+    ? window.DeviceMotionEvent : window.DeviceOrientationEvent;
+  if (typeof permissionAPI?.requestPermission === 'function') {
+    const hourglassLink = canvas.closest('a');
+    let permissionRequested = false;
+    document.addEventListener('click', event => {
+      if (permissionRequested || sensorSeen || !event.isTrusted ||
+          !(navigator.maxTouchPoints > 0 || event.pointerType === 'touch')) return;
+      const link = event.target.closest('a');
+      if (link && link !== hourglassLink) return;
+      if (link === hourglassLink) event.preventDefault();
+      permissionRequested = true;
+      // Safari requires the permission request to run inside the tap.
+      permissionAPI.requestPermission().catch(() => { permissionRequested = false; });
+    }, { capture: true });
   }
 
   addEventListener('pageshow', event => { if (event.persisted) reset(); });
