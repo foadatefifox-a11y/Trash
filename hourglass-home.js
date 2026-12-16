@@ -10,6 +10,7 @@
   let settlingTime = 0;
   const settleAfter = 2.4;
   let shakeX = 0;
+  let inverted = false;
 
   function reset() {
     cancelAnimationFrame(frame);
@@ -64,7 +65,8 @@
     for (const grain of grains) {
       if (grain.y < 0) continue;
       context.fillStyle = grain.color;
-      context.fillRect(grain.x, grain.y, grain.size, grain.size);
+      const y = inverted ? canvas.height - grain.size - grain.y : grain.y;
+      context.fillRect(grain.x, y, grain.size, grain.size);
     }
   }
 
@@ -74,7 +76,7 @@
     advance(dt);
     paint();
     settlingTime += dt;
-    if (settlingTime < (reduce.matches ? 1 : settleAfter)) {
+    if (settlingTime < settleAfter) {
       frame = requestAnimationFrame(tick);
     } else {
       frame = 0;
@@ -120,9 +122,25 @@
     shake(acceleration[0], acceleration[1]);
   }
 
+  function setGravity(nextInverted) {
+    if (inverted === nextInverted) return;
+    inverted = nextInverted;
+    // Keep each grain in place on screen while the falling direction reverses.
+    for (const grain of grains) {
+      grain.y = canvas.height - grain.size - grain.y;
+      grain.vy = 0;
+    }
+    settlingTime = 0;
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
   function orientation({ beta, gamma }) {
-    if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+    if (!Number.isFinite(beta)) return;
     sensorSeen = true;
+    const down = Math.sin(beta * Math.PI / 180);
+    if (down < -.45) setGravity(true);
+    else if (down > .45) setGravity(false);
+    if (!Number.isFinite(gamma)) return;
     const previous = previousTilt;
     previousTilt = { beta, gamma };
     if (!previous || performance.now() - lastMotion < 200) return;
