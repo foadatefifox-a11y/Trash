@@ -152,7 +152,7 @@
     previous = next;
   }
   document.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('.material[aria-pressed="false"]')) return;
+    if (event.button !== 0 || !event.target.closest('.material[aria-pressed="true"]:not([hidden])')) return;
     if (pointer !== null || !prepareCleanup() || letters.every(letter => letter.gone)) return;
     pointer = event.pointerId;
     recoveryDistance = 0;
