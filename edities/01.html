@@ -10,7 +10,10 @@
     .material[hidden] { display: none; }
     html, body { margin: 0; width: 100%; height: 100%; color: #000; }
     body { background: #fff; }
-    .materials { width: 100%; height: 100vh; height: 100svh; }
+    .materials {
+      position: fixed; inset: auto 0 0; height: 10vh; height: 10svh;
+      display: flex; overflow-x: auto; overflow-y: hidden;
+    }
     .material {
       position: fixed; left: 0; width: 100%;
       display: grid; place-items: center;
@@ -20,7 +23,9 @@
       -webkit-tap-highlight-color: transparent;
     }
     .material[aria-pressed="true"] { top: 0; height: 90vh; height: 90svh; }
-    .material[aria-pressed="false"] { bottom: 0; height: 10vh; height: 10svh; }
+    .material[aria-pressed="false"] {
+      position: relative; flex: 0 0 clamp(126px, 20vw, 230px); height: 100%;
+    }
     .material span { display: block; pointer-events: none; transition: filter 220ms ease; }
     .material[aria-pressed="false"] span { filter: blur(1.5px); }
     .material svg { display: block; overflow: visible; }
@@ -70,12 +75,36 @@
     <button class="material" data-material="paper" type="button" aria-label="Pizza box" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>PIZZA BOX</text></svg></span></button>
     <button class="material" data-material="metal" type="button" aria-label="Metal can" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>METAL CAN</text></svg></span></button>
     <button class="material" data-material="organic" type="button" aria-label="Apple" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>APPLE</text></svg></span></button>
+    <button class="material" data-material="plastic" type="button" aria-label="Bottle cap" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>BOTTLE CAP</text></svg></span></button>
+    <button class="material" data-material="plastic" type="button" aria-label="Plastic fork" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>PLASTIC FORK</text></svg></span></button>
+    <button class="material" data-material="plastic" type="button" aria-label="Bubble wrap" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>BUBBLE WRAP</text></svg></span></button>
+    <button class="material" data-material="plastic" type="button" aria-label="Empty shampoo bottle" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>EMPTY SHAMPOO BOTTLE</text></svg></span></button>
+    <button class="material" data-material="paper" type="button" aria-label="Old receipt" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>OLD RECEIPT</text></svg></span></button>
+    <button class="material" data-material="paper" type="button" aria-label="Bus ticket" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>BUS TICKET</text></svg></span></button>
+    <button class="material" data-material="paper" type="button" aria-label="Cereal box" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>CEREAL BOX</text></svg></span></button>
+    <button class="material" data-material="paper" type="button" aria-label="Coffee sleeve" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>COFFEE SLEEVE</text></svg></span></button>
+    <button class="material" data-material="metal" type="button" aria-label="Bent spoon" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>BENT SPOON</text></svg></span></button>
+    <button class="material" data-material="metal" type="button" aria-label="Bottle top" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>BOTTLE TOP</text></svg></span></button>
+    <button class="material" data-material="metal" type="button" aria-label="Rusty screw" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>RUSTY SCREW</text></svg></span></button>
+    <button class="material" data-material="metal" type="button" aria-label="Foil tray" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>FOIL TRAY</text></svg></span></button>
+    <button class="material" data-material="organic" type="button" aria-label="Banana peel" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>BANANA PEEL</text></svg></span></button>
+    <button class="material" data-material="organic" type="button" aria-label="Tea bag" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>TEA BAG</text></svg></span></button>
+    <button class="material" data-material="organic" type="button" aria-label="Orange rind" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>ORANGE RIND</text></svg></span></button>
+    <button class="material" data-material="organic" type="button" aria-label="Onion skin" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>ONION SKIN</text></svg></span></button>
   </main>
   <img class="cockroach" src="cockroach.webp" alt="" draggable="false">
   <p class="sound-status" role="status"></p>
   <script>
     const materials = document.querySelectorAll('.material');
     const status = document.querySelector('.sound-status');
+    const materialTray = document.querySelector('.materials');
+    materialTray.addEventListener('wheel', event => {
+      if (event.ctrlKey || !event.cancelable || event.target.closest('.material[aria-pressed="true"]') ||
+          Math.abs(event.deltaX) >= Math.abs(event.deltaY) || materialTray.scrollWidth <= materialTray.clientWidth) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? materialTray.clientWidth : 1;
+      materialTray.scrollLeft += event.deltaY * unit;
+    }, { passive: false });
     const buffers = new Map();
     const sweepRegions = new Map();
     let context;
@@ -94,11 +123,7 @@
     const glyphContext = document.createElement('canvas').getContext('2d');
     function updateTypography() {
       const visible = [...materials].filter(button => !button.hidden);
-      const inactive = visible.filter(button => button.getAttribute('aria-pressed') === 'false');
       visible.forEach(button => {
-        const slot = inactive.indexOf(button);
-        button.style.left = slot < 0 ? '0' : (slot * 100 / inactive.length) + '%';
-        button.style.width = slot < 0 ? '100%' : (100 / inactive.length) + '%';
         const svg = button.querySelector('svg');
         const text = button.querySelector('text');
         glyphContext.font = '900 100px Arial, Helvetica, sans-serif';
@@ -111,8 +136,7 @@
         };
         svg.setAttribute('viewBox', [box.x, box.y, box.width, box.height].join(' '));
         if (button.getAttribute('aria-pressed') === 'false') {
-          // Keep all three inactive choices inside their slots on narrow screens.
-          const scale = Math.min(0.24, (innerWidth/inactive.length-16)/box.width);
+          const scale = Math.min(0.24, Math.max(1, button.clientWidth - 16) / box.width);
           svg.style.width = box.width * scale + 'px';
           svg.style.height = box.height * scale + 'px';
         } else {
