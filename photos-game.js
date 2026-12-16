@@ -123,7 +123,7 @@
     poster.style.setProperty('--angle', (Math.random() * 29 - 14.5) + 'deg');
     poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5));
     poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5));
-    poster.style.setProperty('--size', (.75 + Math.random() * .29).toFixed(2));
+    poster.style.setProperty('--size', (1.02 + Math.random() * .24).toFixed(2));
     const artwork = image(openSrc);
     const fitArtwork = () => {
       if (artwork.naturalWidth && artwork.naturalHeight) {

@@ -33,7 +33,7 @@
       position: fixed; inset: max(60px, 3%) 3% 4%; display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       grid-template-rows: repeat(4, minmax(0, 1fr));
-      gap: 2%; justify-items: center; align-items: center;
+      gap: .35%; justify-items: center; align-items: center;
     }
     .poster-cell {
       display: grid; place-items: center; width: 100%; height: 100%;
@@ -41,7 +41,7 @@
     }
     .wall-poster {
       display: grid; place-items: center; pointer-events: auto;
-      width: min(94cqw, calc(94cqh * var(--aspect)));
+      width: min(100cqw, calc(100cqh * var(--aspect)));
       height: auto; aspect-ratio: var(--aspect); min-height: 0; min-width: 0;
       padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
       transform: translate(calc(var(--offset-x) * 1cqw), calc(var(--offset-y) * 1cqh)) rotate(var(--angle)) scale(var(--size));
@@ -57,7 +57,7 @@
     }
     .peeling img { position: absolute; display: block; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     @media (max-width: 650px) {
-      .poster-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); }
+      .poster-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 0; }
     }
     .aim-guide { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
     .aim-path { fill: none; stroke: #fff9; stroke-width: 1.5px; stroke-dasharray: 3 8; }
@@ -69,6 +69,6 @@
   <main class="poster-wall" aria-label="Posters on the wall"></main>
   <svg class="aim-guide" aria-hidden="true"><path class="aim-path"></path></svg>
   <button class="photo-piece" type="button" aria-label="Throw paper. Drag back and release, or use the arrow keys to aim and Enter to throw." hidden></button>
-  <script src="../photos-game.js?v=paper-pairs-1"></script>
+  <script src="../photos-game.js?v=paper-pairs-2"></script>
 </body>
 </html>
