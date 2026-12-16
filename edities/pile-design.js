@@ -28,7 +28,7 @@
   new ResizeObserver(layout).observe(stage);
   layout();
 
-  function createPiece(origin) {
+  function createPiece(dogBounds) {
     const ink = document.createElement('canvas');
     ink.width = 300;
     ink.height = 170;
@@ -38,17 +38,25 @@
     const scale = Math.min(.68, width / 1000, height / 610) * (.66 + Math.random() * .34);
     const marginX = 104 * scale;
     const marginY = inkHeight * scale / 2 + 5;
+    const maxX = Math.max(marginX, width - marginX);
+    const maxY = Math.max(marginY, height - marginY);
+    const clearOfDog = (x, y) => x + marginX < dogBounds.left || x - marginX > dogBounds.right ||
+      y + marginY < dogBounds.top || y - marginY > dogBounds.bottom;
     let best;
     let clearance = -Infinity;
-    for (let attempt = 0; attempt < 18; attempt++) {
-      const x = Math.max(marginX, Math.min(width - marginX, origin.x + width * (.065 + Math.random() * .24)));
-      const y = Math.max(marginY, Math.min(height - marginY, origin.y + height * (.15 + Math.random() * .4)));
-      const gap = Math.min(...pieces.map(other => Math.hypot((other.x - x) * .55, other.y - y)));
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const x = marginX + Math.random() * (maxX - marginX);
+      const y = marginY + Math.random() * (maxY - marginY);
+      if (!clearOfDog(x, y)) continue;
+      const gap = Math.min(...pieces.map(other => Math.hypot(x - other.x, y - other.y)));
       if (gap > clearance) {
         best = { x, y };
         clearance = gap;
       }
     }
+    best ??= [{ x: maxX, y: maxY }, { x: maxX, y: marginY },
+      { x: marginX, y: maxY }, { x: marginX, y: marginY }].find(({ x, y }) => clearOfDog(x, y));
+    if (!best) return null;
     return {
       ink, pixels, inkWidth: 195, inkHeight, ...best, scale,
       anchors: [{ x: 0, y: 0, width: 195, height: inkHeight }]
@@ -228,7 +236,12 @@
     const startX = rect.left + rect.width * .91;
     const startY = rect.top + rect.height * .57;
     const origin = { x: startX - stageRect.left, y: startY - stageRect.top };
-    const piece = createPiece(origin);
+    const dogRect = dog.getBoundingClientRect();
+    const piece = createPiece({
+      left: dogRect.left - stageRect.left, right: dogRect.right - stageRect.left,
+      top: dogRect.top - stageRect.top, bottom: dogRect.bottom - stageRect.top
+    });
+    if (!piece) return;
     if (reducedMotion.matches) {
       pieces.push(piece);
       return;
