@@ -12,6 +12,7 @@
     .artboard { position: relative; width: min(100vw, 177.7778dvh); aspect-ratio: 16 / 9; overflow: hidden; }
     .home-artwork { display: block; width: 100%; height: auto; clip-path: inset(0 .15%); }
     .art-layer { position: absolute; pointer-events: none; }
+    .rectangle-s { left: 63.74562%; top: 8.44741%; width: 10.54323%; height: 31.92694%; }
     .clean-r { left: 24.98117%; top: 8.24074%; width: 11.92708%; height: 32.40741%; opacity: 0; animation: alternate-r 2s steps(1, end) infinite; }
     @keyframes alternate-r { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
     .yellow-a, .yellow-a-next {
@@ -57,6 +58,7 @@
     }
     .letter-link:hover .letter-label, .letter-link:focus-visible .letter-label { opacity: 1; }
     @media (max-width: 650px) and (orientation: portrait) {
+      .rectangle-s { left: 43.15342%; top: 36.14409%; width: 13.69316%; height: 10.77163%; }
       .artboard { width: min(100vw, 46.18227dvh); aspect-ratio: 1125 / 2436; }
       .t-track { left: 41.36560%; top: 3.82902%; width: 17.26880%; height: 10.77167%; }
       .clean-r { left: 42.23920%; top: 14.53227%; width: 15.49040%; height: 10.93350%; }
@@ -77,7 +79,7 @@
     }
   </style>
   <script src="trash-clock.js" defer></script>
-  <script src="trash-home.js?v=finds-thumbnail-1" defer></script>
+  <script src="trash-home.js?v=rectangle-s-1" defer></script>
   <script src="hourglass-home.js?v=phone-motion-5" defer></script>
 </head>
 <body>
@@ -91,6 +93,7 @@
       <img class="art-layer map-b" src="images/home-b-map-desktop.webp" alt="">
     </picture>
     <div class="art-layer t-track" aria-hidden="true"></div>
+    <canvas class="art-layer rectangle-s" aria-hidden="true"></canvas>
     <img class="art-layer clean-r" src="images/trash-bin-r-clean.webp" alt="" width="229" height="350">
     <div class="art-layer yellow-a" aria-hidden="true"></div>
     <div class="art-layer yellow-a-next" aria-hidden="true"></div>
