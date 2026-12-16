@@ -109,6 +109,8 @@
   }
 
   for (let index = 0; index < 24; index++) {
+    const cell = document.createElement('div');
+    cell.className = 'poster-cell';
     const poster = document.createElement('button');
     poster.type = 'button';
     poster.className = 'wall-poster';
@@ -117,10 +119,19 @@
     const closedSrc = isReceipt ? closedReceipt : closedPaper;
     poster.setAttribute('aria-label', 'Peel off ' + (isReceipt ? 'receipt ' : 'poster ') + (index + 1));
     poster.style.setProperty('--angle', (Math.random() * 29 - 14.5) + 'deg');
-    poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5) + '%');
-    poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5) + '%');
+    poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5));
+    poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5));
     poster.style.setProperty('--size', (.75 + Math.random() * .29).toFixed(2));
-    poster.append(image(openSrc));
+    const artwork = image(openSrc);
+    const fitArtwork = () => {
+      if (artwork.naturalWidth && artwork.naturalHeight) {
+        poster.style.setProperty('--aspect', artwork.naturalWidth / artwork.naturalHeight);
+      }
+    };
+    poster.style.setProperty('--aspect', isReceipt ? .61 : 1);
+    artwork.addEventListener('load', fitArtwork);
+    fitArtwork();
+    poster.append(artwork);
     let grab;
     poster.addEventListener('click', event => peel(poster, event.detail === 0, openSrc, closedSrc));
     poster.addEventListener('pointerdown', event => {
@@ -132,11 +143,13 @@
       if (grab?.id !== event.pointerId) return;
       const x = event.clientX;
       const y = event.clientY;
-      if (Math.hypot(x - grab.x, y - grab.y) > 12) peel(poster, false, openSrc, closedSrc, { x, y });
+      const dragged = Math.hypot(x - grab.x, y - grab.y) > 12;
       grab = null;
+      peel(poster, false, openSrc, closedSrc, dragged ? { x, y } : undefined);
     });
     poster.addEventListener('pointercancel', () => { grab = null; });
-    wall.append(poster);
+    cell.append(poster);
+    wall.append(cell);
   }
 
   function dragTo(dx, dy) {
