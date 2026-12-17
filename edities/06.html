@@ -85,8 +85,18 @@
       <button class="pin" type="button" style="--x:62.91%;--y:37.74%" aria-label="Approximately 51.0360° N, 3.7100° E" aria-controls="sint-pieters" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
       <button class="pin" type="button" style="--x:54.68%;--y:32.48%" aria-label="Approximately 51.04639° N, 3.71471° E" aria-controls="bijlokehof-street" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
       <button class="pin" type="button" style="--x:50.01%;--y:29.55%" aria-label="Approximately 51.05222° N, 3.71733° E" aria-controls="luca-gent" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
+      <button class="pin" type="button" style="--x:48.81%;--y:26.92%" aria-label="Approximately 51.05386° N, 3.72056° E" aria-controls="korenmarkt-bridge" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
+      <button class="pin" type="button" style="--x:48.97%;--y:25.99%" aria-label="Approximately 51.05370° N, 3.72189° E" aria-controls="korenmarkt-square" aria-pressed="false"><img src="../images/loc-pin.png" alt=""></button>
     </section>
     <section aria-live="polite">
+      <figure id="korenmarkt-bridge" hidden>
+        <img src="../images/loc-korenmarkt-bridge.webp" alt="A discarded clothing tag held up above the Leie near Sint-Michielsbrug">
+        <figcaption><a href="https://www.google.com/maps/search/?api=1&amp;query=51.05386%2C3.72056" target="_blank" rel="noopener">≈ 51.05386° N, 3.72056° E</a></figcaption>
+      </figure>
+      <figure id="korenmarkt-square" hidden>
+        <img src="../images/loc-korenmarkt-square.webp" alt="A discarded cigarette pack held up on Korenmarkt">
+        <figcaption><a href="https://www.google.com/maps/search/?api=1&amp;query=51.05370%2C3.72189" target="_blank" rel="noopener">≈ 51.05370° N, 3.72189° E</a></figcaption>
+      </figure>
       <figure id="paper" hidden>
         <img src="../images/loc-paper.webp" alt="A hand holding a scrap of paper in front of a fence">
         <figcaption><a href="https://www.google.com/maps/search/?api=1&amp;query=51.0461%2C3.7158" target="_blank" rel="noopener">51.0461° N, 3.7158° E</a></figcaption>
@@ -126,7 +136,7 @@
       y: parseFloat(pin.style.getPropertyValue('--y')) / 100
     }));
     const minZoom = .42;
-    const maxZoom = 3.2;
+    const maxZoom = 6;
     let zoom = 1;
     let offsetX = 0;
     let offsetY = 0;
