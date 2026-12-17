@@ -14,7 +14,7 @@
       --end: calc(var(--first) + (var(--hours) - 1) * var(--step));
       --photo-height: 105px; --line-gap: 156px; --first-line: 150px;
       position: relative; width: calc(var(--end) + 50vw);
-      height: calc(var(--first-line) + 19 * var(--line-gap) + 88px);
+      height: calc(var(--first-line) + 9 * var(--line-gap) + 88px);
     }
     .rail { position: absolute; left: var(--start); width: calc(var(--end) - var(--start)); height: 2px; background: white; top: calc(var(--first-line) + var(--row) * var(--line-gap)); }
     [hidden] { display: none !important; }
@@ -46,7 +46,7 @@
 </head>
 <body>
   <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
-  <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 504 hours and vertically through 20 lines.">
+  <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 504 hours and vertically through 10 lines.">
     <div class="track">
       <div class="hours-axis"></div>
       <div class="rail" data-line="1" style="--row: 0" aria-hidden="true"></div>
@@ -59,16 +59,6 @@
       <div class="rail" data-line="8" style="--row: 7" aria-hidden="true"></div>
       <div class="rail" data-line="9" style="--row: 8" aria-hidden="true"></div>
       <div class="rail" data-line="10" style="--row: 9" aria-hidden="true"></div>
-      <div class="rail" data-line="11" style="--row: 10" aria-hidden="true"></div>
-      <div class="rail" data-line="12" style="--row: 11" aria-hidden="true"></div>
-      <div class="rail" data-line="13" style="--row: 12" aria-hidden="true"></div>
-      <div class="rail" data-line="14" style="--row: 13" aria-hidden="true"></div>
-      <div class="rail" data-line="15" style="--row: 14" aria-hidden="true"></div>
-      <div class="rail" data-line="16" style="--row: 15" aria-hidden="true"></div>
-      <div class="rail" data-line="17" style="--row: 16" aria-hidden="true"></div>
-      <div class="rail" data-line="18" style="--row: 17" aria-hidden="true"></div>
-      <div class="rail" data-line="19" style="--row: 18" aria-hidden="true"></div>
-      <div class="rail" data-line="20" style="--row: 19" aria-hidden="true"></div>
       <img class="object incense" src="../images/time-incense.webp" alt="Incense stick">
       <img class="object ash" src="../images/time-ash.webp" alt="Ash">
       <img class="object fresh" src="../images/time-fresh.webp" alt="Fresh apple">

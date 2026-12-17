@@ -35,7 +35,7 @@
       text.textContent = char;
       text.setAttribute('x', p.x);
       text.setAttribute('y', p.y);
-      group.append(text);
+      group.append(window.trashyPhoneLetter?.(svg, char, p) || text);
       svg.append(group);
       letters.push({node: group, x: 0, y: 0, attached: false, gone: false, finished: false, frame: 0});
     });
