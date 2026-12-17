@@ -96,9 +96,16 @@
       .map-b::before { animation: none; }
       .clean-r { animation: none; }
     }
-    .finds-thumbnail .footsteps { transform-box: view-box; transform-origin: center; animation: step-trail 1.15s steps(2, end) infinite; }
-    @keyframes step-trail { 50% { transform: translate(8px, -12px); } }
-    @media (prefers-reduced-motion: reduce) { .finds-thumbnail .footsteps { animation: none; } }
+    .finds-thumbnail .footstep-walker {
+      transform-box: view-box;
+      transform-origin: 150px 200px;
+      animation: footstep-walk 2.4s steps(8, end) infinite alternate;
+    }
+    @keyframes footstep-walk {
+      from { transform: translate(-82px, -132px); }
+      to { transform: translate(82px, 132px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .finds-thumbnail .footstep-walker { animation: none; } }
   </style>
   <script src="trash-clock.js" defer></script>
   <script src="trash-home.js?v=cursor-spacing-3" defer></script>
@@ -119,11 +126,13 @@
     <svg class="art-layer finds-thumbnail" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
       <defs><clipPath id="finds-letter"><path transform="scale(300 400)" d="M0.00000 1.00000 L0.00000 0.00000 L0.18772 0.00000 L0.61466 0.50592 C0.71347 0.62322 0.79055 0.72856 0.85380 0.83088 L0.85774 0.82943 C0.84189 0.69582 0.83794 0.57417 0.83794 0.41846 L0.83794 0.00000 L1.00000 0.00000 L1.00000 1.00000 L0.82612 1.00000 L0.40312 0.49263 C0.31027 0.38137 0.22136 0.26709 0.15417 0.15886 L0.14821 0.16030 C0.15811 0.28642 0.16205 0.40662 0.16205 0.57272 L0.16205 1.00000 L0.00000 1.00000 Z"/></clipPath></defs>
       <g clip-path="url(#finds-letter)">
-      <path fill="#aaa" d="M0 0H300V400H0Z"/>
-      <g transform="rotate(-32 150 200)">
-        <image class="footsteps" href="images/finds-footsteps.png" x="125" y="52" width="50" height="300"/>
+        <path fill="#aaa" d="M0 0H300V400H0Z"/>
+        <g class="footstep-walker">
+          <g transform="rotate(40 150 200)">
+            <image href="images/finds-footsteps-pair.png" x="117" y="115" width="66" height="170"/>
+          </g>
+        </g>
       </g>
-    </g>
     </svg>
     <nav aria-label="Trash editions">
       <button class="letter-link" type="button" style="--left: 5.26042%; --width: 13.33333%" data-edition="01"><span class="letter-label">Trashy Text</span></button>
