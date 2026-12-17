@@ -298,17 +298,21 @@
     </script>
   </main>
   <button class="edition-home vacuum-trigger" type="button" aria-label="Vacuum the homepage"></button>
+  <audio class="vacuum-sound" src="images/home-vacuum.mp3" preload="auto"></audio>
   <button class="vacuum-restore" type="button" aria-label="Restore the Trash homepage" hidden></button>
   <script>
     (() => {
       const artboard = document.querySelector('.artboard');
       const trigger = document.querySelector('.vacuum-trigger');
       const restore = document.querySelector('.vacuum-restore');
+      const sound = document.querySelector('.vacuum-sound');
       let finishTimer;
 
       function finish() {
         if (!artboard.classList.contains('vacuum-sweep')) return;
         clearTimeout(finishTimer);
+        sound.pause();
+        sound.currentTime = 0;
         artboard.hidden = true;
         artboard.classList.remove('vacuum-sweep');
         document.body.classList.remove('vacuum-running');
@@ -316,6 +320,8 @@
       }
 
       trigger.addEventListener('click', () => {
+        sound.currentTime = 0;
+        sound.play().catch(() => {});
         trigger.hidden = true;
         artboard.setAttribute('inert', '');
         document.body.classList.add('vacuum-running');
