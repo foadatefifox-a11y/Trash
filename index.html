@@ -64,7 +64,8 @@
     .letter-link:focus-visible { outline: none; }
     .letter-label {
       display: block; position: absolute; top: var(--label-y, 50%); left: var(--label-x, 50%);
-      transform: translate(-50%, -50%); height: clamp(17px, 1.85vw, 22px); width: auto;
+      transform: translate(-50%, -50%); white-space: nowrap;
+      font: 300 clamp(17px, 1.85vw, 22px)/1 "Helvetica Neue", "Helvetica Light", Helvetica, "Segoe UI", Arial, sans-serif;
       opacity: 0; pointer-events: none;
       filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
     }
@@ -128,14 +129,14 @@
       </g>
     </svg>
     <nav aria-label="Trash editions">
-      <a class="letter-link" style="--left: 5.26042%; --width: 13.33333%" href="edities/01.html"><img class="letter-label" src="images/letter-label-text.png" alt="Trashy Text"></a>
-      <a class="letter-link" style="--left: 24.94792%; --width: 11.97917%" href="edities/02.html"><img class="letter-label" src="images/letter-label-photos.png" alt="Trashy Photos"></a>
-      <a class="letter-link" style="--left: 42.29167%; --width: 15.36458%" href="edities/03.html"><img class="letter-label" src="images/letter-label-screens.png" alt="Trashy Screens"></a>
-      <a class="letter-link" style="--left: 63.69792%; --width: 10.72917%" href="edities/04.html"><img class="letter-label" src="images/letter-label-design.png" alt="Trashy Design"></a>
-      <a class="letter-link" style="--left: 81.31%; --width: 13.45%" href="edities/05.html"><canvas class="hourglass-sand" width="100" height="170" aria-hidden="true"></canvas><img class="letter-label" src="images/letter-label-time.png" alt="Trashy Time"></a>
-      <a class="letter-link" style="--left: 30.65%; --width: 11.25%" href="edities/06.html"><img class="letter-label" src="images/letter-label-locations.png" alt="Trashy Locations"></a>
-      <a class="letter-link" style="--left: 48.82%; --width: 2.4%" href="edities/07.html"><img class="letter-label" src="images/letter-label-nothing.png" alt="Trashy Nothing"></a>
-      <a class="letter-link" style="--left: 58.1%; --width: 13.6%" href="edities/08.html"><img class="letter-label" src="images/letter-label-finds.png" alt="Trashy Finds"></a>
+      <a class="letter-link" style="--left: 5.26042%; --width: 13.33333%" href="edities/01.html"><span class="letter-label">Trashy Text</span></a>
+      <a class="letter-link" style="--left: 24.94792%; --width: 11.97917%" href="edities/02.html"><span class="letter-label">Trashy Photos</span></a>
+      <a class="letter-link" style="--left: 42.29167%; --width: 15.36458%" href="edities/03.html"><span class="letter-label">Trashy Screens</span></a>
+      <a class="letter-link" style="--left: 63.69792%; --width: 10.72917%" href="edities/04.html"><span class="letter-label">Trashy Design</span></a>
+      <a class="letter-link" style="--left: 81.31%; --width: 13.45%" href="edities/05.html"><canvas class="hourglass-sand" width="100" height="170" aria-hidden="true"></canvas><span class="letter-label">Trashy Time</span></a>
+      <a class="letter-link" style="--left: 30.65%; --width: 11.25%" href="edities/06.html"><span class="letter-label">Trashy Locations</span></a>
+      <a class="letter-link" style="--left: 48.82%; --width: 2.4%" href="edities/07.html"><span class="letter-label">Trashy Nothing</span></a>
+      <a class="letter-link" style="--left: 58.1%; --width: 13.6%" href="edities/08.html"><span class="letter-label">Trashy Finds</span></a>
     </nav>
   </main>
 </body>
