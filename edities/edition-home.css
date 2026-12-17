@@ -8,10 +8,16 @@
   width: 44px;
   height: 44px;
   color: #fff;
-  text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 3px #000;
   text-decoration: none;
-  font: 28px/1 Helvetica, Arial, sans-serif;
   cursor: pointer;
+}
+.edition-home::before {
+  content: "";
+  width: 23px;
+  height: 30px;
+  background: url("return-bin.png") center / contain no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000);
+  pointer-events: none;
 }
 .edition-home:hover { color: #fff; background: #0008; }
 .edition-home:focus-visible { color: #fff; background: #000; outline: 2px solid #fff; box-shadow: 0 0 0 4px #000; }
