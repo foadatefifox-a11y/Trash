@@ -107,6 +107,8 @@
       11.9%, 100% { opacity: 0; }
     }
     @media (prefers-reduced-motion: reduce) { .finds-thumbnail .trail-step { animation: none; opacity: .85; } }
+    .vacuum-trigger { border: 0; padding: 0; background: transparent; }
+    .vacuum-trigger[hidden] { display: none; }
     body.vacuum-running { overflow: hidden; }
     .artboard.vacuum-sweep {
       pointer-events: none;
@@ -135,6 +137,7 @@
   <script src="trash-clock.js" defer></script>
   <script src="trash-home.js?v=cursor-spacing-3" defer></script>
   <script src="hourglass-home.js?v=phone-motion-6" defer></script>
+  <link rel="stylesheet" href="edities/edition-home.css?v=return-bin-1">
 </head>
 <body>
   <main class="artboard">
@@ -294,40 +297,42 @@
       }
     </script>
   </main>
+  <button class="edition-home vacuum-trigger" type="button" aria-label="Vacuum the homepage"></button>
   <button class="vacuum-restore" type="button" aria-label="Restore the Trash homepage" hidden></button>
   <script>
     (() => {
-      const current = new URL(location.href);
-      if (current.searchParams.get('vacuum') !== '1') return;
       const artboard = document.querySelector('.artboard');
+      const trigger = document.querySelector('.vacuum-trigger');
       const restore = document.querySelector('.vacuum-restore');
+      let finishTimer;
 
       function finish() {
-        if (artboard.hidden) return;
+        if (!artboard.classList.contains('vacuum-sweep')) return;
+        clearTimeout(finishTimer);
         artboard.hidden = true;
         artboard.classList.remove('vacuum-sweep');
         document.body.classList.remove('vacuum-running');
         restore.hidden = false;
-        current.searchParams.delete('vacuum');
-        history.replaceState(history.state, '', current);
       }
+
+      trigger.addEventListener('click', () => {
+        trigger.hidden = true;
+        artboard.setAttribute('inert', '');
+        document.body.classList.add('vacuum-running');
+        artboard.classList.add('vacuum-sweep');
+        finishTimer = setTimeout(finish, 1250);
+      });
 
       restore.addEventListener('click', () => {
         restore.hidden = true;
         artboard.hidden = false;
         artboard.removeAttribute('inert');
-        if (document.activeElement === document.body) {
-          artboard.querySelector('.letter-link')?.focus({ preventScroll: true });
-        }
+        trigger.hidden = false;
       });
 
       artboard.addEventListener('animationend', event => {
         if (event.target === artboard) finish();
       });
-      artboard.setAttribute('inert', '');
-      document.body.classList.add('vacuum-running');
-      artboard.classList.add('vacuum-sweep');
-      setTimeout(finish, 1250);
     })();
   </script>
 </body>
