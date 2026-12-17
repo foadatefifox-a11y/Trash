@@ -4,9 +4,7 @@
     { name: 'receipt', open: 'trashy-receipt-open.webp', closed: 'trashy-receipt-crumpled.webp', aspect: .61 },
     { name: 'train ticket', open: 'train-ticket-flat.webp', closed: 'train-ticket-crumpled.webp', aspect: 707 / 789 },
     { name: 'tissue', open: 'white-tissue-flat.webp', closed: 'white-tissue-crumpled.webp', aspect: 759 / 846 },
-    { name: 'blue wrapper', open: 'blue-wrapper-flat.png', closed: 'blue-wrapper-crumpled.png', aspect: 787 / 897 },
-    { name: 'Riddle wrapper', open: 'riddle-wrapper-open.png', closed: 'riddle-wrapper-crumpled.png', aspect: 623 / 964 },
-    { name: 'Nature Valley wrapper', open: 'nature-wrapper-open.png', closed: 'nature-wrapper-crumpled.png', aspect: 570 / 937 }
+    { name: 'blue wrapper', open: 'blue-wrapper-flat.png', closed: 'blue-wrapper-crumpled.png', aspect: 787 / 897 }
   ];
   const wall = document.querySelector('.poster-wall');
   const piece = document.querySelector('.photo-piece');
@@ -113,42 +111,27 @@
     };
   }
 
-  const wallPapers = Array.from({ length: 24 }, (_, index) => papers[index % papers.length]);
-  for (let index = wallPapers.length - 1; index > 0; index--) {
-    const other = Math.floor(Math.random() * (index + 1));
-    [wallPapers[index], wallPapers[other]] = [wallPapers[other], wallPapers[index]];
-  }
+  const newWrappers = new Map([
+    [6, { name: 'Riddle wrapper', open: 'riddle-wrapper-open.png', closed: 'riddle-wrapper-crumpled.png', aspect: 623 / 964 }],
+    [11, { name: 'Nature Valley wrapper', open: 'nature-wrapper-open.png', closed: 'nature-wrapper-crumpled.png', aspect: 570 / 937 }],
+    [16, { name: 'Riddle wrapper', open: 'riddle-wrapper-open.png', closed: 'riddle-wrapper-crumpled.png', aspect: 623 / 964 }],
+    [21, { name: 'Nature Valley wrapper', open: 'nature-wrapper-open.png', closed: 'nature-wrapper-crumpled.png', aspect: 570 / 937 }]
+  ]);
 
-  const positions = [];
-  function nextPosterPosition() {
-    // Pick from random points with a bias toward open space.
-    let best;
-    let bestDistance = -1;
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const x = 12 + Math.random() * 76;
-      const y = 12 + Math.random() * 76;
-      const distance = Math.min(...positions.map(point => Math.hypot(x - point.x, y - point.y)));
-      if (distance > bestDistance) {
-        best = { x, y };
-        bestDistance = distance;
-      }
-    }
-    positions.push(best);
-    return best;
-  }
-
-  for (const [index, paper] of wallPapers.entries()) {
-    const { x, y } = nextPosterPosition();
+  for (let index = 0; index < 24; index++) {
+    const cell = document.createElement('div');
+    cell.className = 'poster-cell';
     const poster = document.createElement('button');
     poster.type = 'button';
     poster.className = 'wall-poster';
+    const paper = newWrappers.get(index) ?? papers[(index + Math.floor(index / papers.length)) % papers.length];
     const openSrc = '../images/' + paper.open;
     const closedSrc = '../images/' + paper.closed;
     poster.setAttribute('aria-label', 'Peel off ' + paper.name + ' ' + (index + 1));
     poster.style.setProperty('--angle', (Math.random() * 29 - 14.5) + 'deg');
-    poster.style.setProperty('--x', x + '%');
-    poster.style.setProperty('--y', y + '%');
-    poster.style.setProperty('--size', (.82 + Math.random() * .28).toFixed(2));
+    poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5));
+    poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5));
+    poster.style.setProperty('--size', (1.02 + Math.random() * .24).toFixed(2));
     const artwork = image(openSrc);
     const fitArtwork = () => {
       if (artwork.naturalWidth && artwork.naturalHeight) {
@@ -175,7 +158,8 @@
       peel(poster, false, openSrc, closedSrc, dragged ? { x, y } : undefined);
     });
     poster.addEventListener('pointercancel', () => { grab = null; });
-    wall.append(poster);
+    cell.append(poster);
+    wall.append(cell);
   }
 
   function dragTo(dx, dy) {
