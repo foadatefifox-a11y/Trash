@@ -107,6 +107,30 @@
       11.9%, 100% { opacity: 0; }
     }
     @media (prefers-reduced-motion: reduce) { .finds-thumbnail .trail-step { animation: none; opacity: .85; } }
+    body.vacuum-running { overflow: hidden; }
+    .artboard.vacuum-sweep {
+      pointer-events: none;
+      transform-origin: right center;
+      animation: homepage-suction 980ms cubic-bezier(.5, .04, .82, .42) both;
+    }
+    @keyframes homepage-suction {
+      0% { transform: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+      24% { transform: translateX(1vw) scale(1.015, .98); }
+      62% { transform: translateX(9vw) scale(.66, .72) skewX(-5deg);
+        clip-path: polygon(0 2%, 100% 33%, 100% 67%, 0 98%); filter: blur(.5px); }
+      100% { transform: translateX(51vw) scale(.035, .08);
+        clip-path: polygon(0 26%, 100% 36%, 100% 64%, 0 74%); filter: blur(4px); opacity: 0; }
+    }
+    .vacuum-restore {
+      position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
+      background: transparent; padding: 0; cursor: pointer;
+    }
+    .vacuum-restore[hidden], .artboard[hidden] { display: none; }
+    .vacuum-restore:focus-visible { outline: 1px solid #fff; outline-offset: -6px; }
+    @media (prefers-reduced-motion: reduce) {
+      .artboard.vacuum-sweep { animation: homepage-fade 160ms ease both; }
+    }
+    @keyframes homepage-fade { to { opacity: 0; } }
   </style>
   <script src="trash-clock.js" defer></script>
   <script src="trash-home.js?v=cursor-spacing-3" defer></script>
@@ -270,5 +294,41 @@
       }
     </script>
   </main>
+  <button class="vacuum-restore" type="button" aria-label="Restore the Trash homepage" hidden></button>
+  <script>
+    (() => {
+      const current = new URL(location.href);
+      if (current.searchParams.get('vacuum') !== '1') return;
+      const artboard = document.querySelector('.artboard');
+      const restore = document.querySelector('.vacuum-restore');
+
+      function finish() {
+        if (artboard.hidden) return;
+        artboard.hidden = true;
+        artboard.classList.remove('vacuum-sweep');
+        document.body.classList.remove('vacuum-running');
+        restore.hidden = false;
+        current.searchParams.delete('vacuum');
+        history.replaceState(history.state, '', current);
+      }
+
+      restore.addEventListener('click', () => {
+        restore.hidden = true;
+        artboard.hidden = false;
+        artboard.removeAttribute('inert');
+        if (document.activeElement === document.body) {
+          artboard.querySelector('.letter-link')?.focus({ preventScroll: true });
+        }
+      });
+
+      artboard.addEventListener('animationend', event => {
+        if (event.target === artboard) finish();
+      });
+      artboard.setAttribute('inert', '');
+      document.body.classList.add('vacuum-running');
+      artboard.classList.add('vacuum-sweep');
+      setTimeout(finish, 1250);
+    })();
+  </script>
 </body>
 </html>
