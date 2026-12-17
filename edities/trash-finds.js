@@ -96,12 +96,9 @@
     image.src = item.image;
     image.alt = '';
     image.draggable = false;
-    const distance = document.createElement('figcaption');
-    distance.className = 'find-distance';
-    distance.textContent = '';
-    node.append(image, distance);
+    node.append(image);
     layer.append(node);
-    const object = { id, target, item, node, image, distance, bestDistance: haversine(origin, target), hasApproached: false };
+    const object = { id, target, item, node, image, bestDistance: haversine(origin, target), hasApproached: false };
     objects.set(id, object);
     return object;
   }
@@ -157,8 +154,6 @@
       const offset = localOffset(sceneOrigin, object.target);
       object.node.style.setProperty('--find-x', `${cx + offset.east * PIXELS_PER_METER}px`);
       object.node.style.setProperty('--find-y', `${cy + offset.south * PIXELS_PER_METER}px`);
-      const meters = haversine(fix.position, object.target);
-      object.distance.textContent = `${meters < 10 ? meters.toFixed(1) : Math.round(meters)} m`;
     }
   }
 
