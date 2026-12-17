@@ -153,12 +153,12 @@
   const permissionAPI = typeof window.DeviceMotionEvent?.requestPermission === 'function'
     ? window.DeviceMotionEvent : window.DeviceOrientationEvent;
   if (typeof permissionAPI?.requestPermission === 'function') {
-    const hourglassLink = canvas.closest('a');
+    const hourglassLink = canvas.closest('.letter-link');
     let permissionRequested = false;
     document.addEventListener('click', event => {
       if (permissionRequested || sensorSeen || !event.isTrusted ||
           !(navigator.maxTouchPoints > 0 || event.pointerType === 'touch')) return;
-      const link = event.target.closest('a');
+      const link = event.target.closest('.letter-link');
       if (link && link !== hourglassLink) return;
       if (link === hourglassLink) event.preventDefault();
       permissionRequested = true;
