@@ -6,11 +6,10 @@
   const result = document.querySelector('.result');
   const resultImage = document.querySelector('.result-image');
   const items = {
-    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', image: '../images/finds-banana-natural.webp?v=brown' },
-    recyclingBins: { name: 'Overflowing recycling bins', type: 'mixed recycling', speciality: '—', rarity: 'common', image: '../images/finds-recycling-bins.jpg' },
-    cardboardBundle: { name: 'Cardboard bundle', type: 'cardboard', speciality: '—', rarity: 'common', image: '../images/finds-cardboard-bundle.jpg' },
-    stackedBoxes: { name: 'Stacked boxes', type: 'cardboard', speciality: '—', rarity: 'common', image: '../images/finds-stacked-boxes.jpg' },
-    greenBag: { name: 'Green rubbish bag', type: 'mixed waste', speciality: '—', rarity: 'common', image: '../images/finds-green-bag.jpg' }
+    recyclingBins: { name: 'Overflowing recycling bins', type: 'mixed recycling', speciality: '—', rarity: 'common', image: '../images/finds-recycling-bins-portrait.jpg' },
+    cardboardBundle: { name: 'Cardboard bundle', type: 'cardboard', speciality: '—', rarity: 'common', image: '../images/finds-cardboard-bundle-portrait.jpg' },
+    stackedBoxes: { name: 'Stacked boxes', type: 'cardboard', speciality: '—', rarity: 'common', image: '../images/finds-stacked-boxes-portrait.jpg' },
+    greenBag: { name: 'Green rubbish bag', type: 'mixed waste', speciality: '—', rarity: 'common', image: '../images/finds-green-bag-portrait.jpg' }
   };
   const earthRadius = 6371000;
   const updateTimeout = 15000;
