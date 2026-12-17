@@ -10,7 +10,7 @@
     body { margin: 0; background: #000; color: #fff; font: 600 16px/1.2 Arial, sans-serif; }
     .timeline { height: 100dvh; overflow: auto; overscroll-behavior-x: contain; touch-action: pan-y pinch-zoom; }
     .track {
-      --hours: 168; --step: max(120px, 36.3vw); --start: 27.91vw; --first: 63.19vw;
+      --hours: 504; --step: max(120px, 36.3vw); --start: 27.91vw; --first: 63.19vw;
       --end: calc(var(--first) + (var(--hours) - 1) * var(--step));
       --photo-height: 105px; --line-gap: 156px; --first-line: 150px;
       position: relative; width: calc(var(--end) + 50vw);
@@ -49,7 +49,7 @@
 </head>
 <body>
   <a class="edition-home" href="../" aria-label="Back to Trash homepage">×</a>
-  <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 168 hours and vertically through 20 lines.">
+  <main class="timeline" tabindex="0" aria-label="Trashy Time timeline. Scroll horizontally through 504 hours and vertically through 20 lines.">
     <div class="track">
       <div class="hours-axis"></div>
       <div class="rail" data-line="1" style="--row: 0" aria-hidden="true"></div>
@@ -83,11 +83,11 @@
       <img class="object produce" style="--row: 4" src="../images/trashy-time-pairs/Pear/before.jpeg" alt="Fresh pear">
       <img class="object produce produce-old" style="--row: 4; --hour: 96" src="../images/trashy-time-pairs/Pear/after.png" alt="Spoiled pear at hour 96">
       <img class="object produce" style="--row: 5" src="../images/trashy-time-pairs/Lemon/before.png" alt="Fresh lemon">
-      <img class="object produce produce-old produce-lemon-old" style="--row: 5; --hour: 168" src="../images/trashy-time-pairs/Lemon/after.png" alt="Moldy lemon at hour 168">
+      <img class="object produce produce-old produce-lemon-old" style="--row: 5; --hour: 240" src="../images/trashy-time-pairs/Lemon/after.png" alt="Moldy lemon at hour 240">
       <img class="object produce" style="--row: 6" src="../images/trashy-time-pairs/Tomato/before.jpeg" alt="Fresh tomato">
       <img class="object produce produce-old" style="--row: 6; --hour: 120" src="../images/trashy-time-pairs/Tomato/after.jpeg" alt="Spoiled tomato at hour 120">
       <img class="object produce" style="--row: 7" src="../images/trashy-time-pairs/Carrot/before.jpeg" alt="Fresh carrot">
-      <img class="object produce produce-old" style="--row: 7; --hour: 168" src="../images/trashy-time-pairs/Carrot/after.jpeg" alt="Rotten carrot at hour 168">
+      <img class="object produce produce-old" style="--row: 7; --hour: 504" src="../images/trashy-time-pairs/Carrot/after.jpeg" alt="Rotten carrot at hour 504">
       <img class="object produce" style="--row: 8" src="../images/trashy-time-pairs/Chilli/before.jpeg" alt="Fresh chilli">
       <img class="object produce produce-old produce-chilli-old" style="--row: 8; --hour: 120" src="../images/trashy-time-pairs/Chilli/after.jpeg" alt="Rotten rightmost chilli at hour 120">
       <img class="object produce" style="--row: 9" src="../images/trashy-time-pairs/Bread/before.jpeg" alt="Fresh bread">
@@ -98,20 +98,20 @@
     const timeline = document.querySelector('.timeline');
     const track = document.querySelector('.track');
     const rotten = document.querySelector('.rotten');
-    const finalHour = 168;
+    const finalHour = 504;
     const marks = document.createDocumentFragment();
-    let lastMark;
+    let appleMark;
     for (let hour = 1; hour <= finalHour; hour++) {
       const mark = document.createElement('span');
       mark.className = 'hour';
       mark.style.left = `calc(var(--first) + ${hour - 1} * var(--step))`;
       mark.textContent = hour + (hour === 1 ? ' Hour' : ' Hours');
       marks.append(mark);
-      lastMark = mark;
+      if (hour === 168) appleMark = mark;
     }
     track.querySelector('.hours-axis').append(marks);
     function revealAtEnd() {
-      const marker = lastMark.getBoundingClientRect();
+      const marker = appleMark.getBoundingClientRect();
       rotten.hidden = marker.left + marker.width / 2 > timeline.clientWidth * .66;
     }
     timeline.addEventListener('scroll', revealAtEnd, { passive: true });
