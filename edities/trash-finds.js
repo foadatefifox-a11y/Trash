@@ -62,6 +62,7 @@
   let cameraEast = 0;
   let cameraSouth = 0;
   let locationGeneration = 0;
+  let locationStarted = false;
   let lastUpdate = 0;
   let pendingJump = null;
   let refreshTimer = null;
@@ -317,6 +318,7 @@
   }
 
   function startLocation() {
+    locationStarted = true;
     if (!navigator.geolocation || !window.isSecureContext) {
       showRetry('Location unavailable', 'Open Trashy Finds in an HTTPS browser tab with location support.');
       return;
@@ -329,7 +331,7 @@
     const onFailure = error => {
       if (generation === locationGeneration) onError(error);
     };
-    retry.hidden = true;
+    showRetry('Waiting for location…', 'Allow location when your browser asks.');
     try {
       watchId = navigator.geolocation.watchPosition(onFix, onFailure, LOCATION_OPTIONS);
     } catch (error) {
@@ -371,14 +373,12 @@
   retry.addEventListener('click', startLocation);
   addEventListener('pagehide', stopLocation);
   addEventListener('pageshow', event => {
-    if (event.persisted) startLocation();
+    if (event.persisted && locationStarted) startLocation();
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && watchId !== null && Date.now() - lastUpdate >= FIX_STALE_MS) {
       startLocation();
     }
   });
-  startLocation();
-
 })();
 
