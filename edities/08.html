@@ -16,12 +16,13 @@
     .character {
       position: absolute; left: 50%; top: 50%; translate: -50% -50%;
       height: var(--art-height); width: auto; filter: var(--player-filter);
-      z-index: 1; pointer-events: none;
+      z-index: 1; pointer-events: none; transition: left 180ms linear, top 180ms linear;
     }
     .find {
       position: absolute; left: var(--find-x); top: var(--find-y);
       translate: -50% -50%; display: grid; justify-items: center; gap: 2px;
       min-width: 46px; margin: 0; pointer-events: none; text-align: center;
+      transition: left 180ms linear, top 180ms linear;
     }
     .find img { display: block; width: auto; height: var(--art-height); max-width: var(--art-height); object-fit: contain; }
     .find-distance { margin: 0; font-size: 11px; line-height: 1; white-space: nowrap; }
@@ -50,7 +51,7 @@
     <time id="find-clock"></time>
   </main>
   <script src="../trash-clock.js" defer></script>
-  <script src="trash-finds.js?v=gps-world-1" defer></script>
+  <script src="trash-finds.js?v=gps-world-2" defer></script>
 </body>
 </html>
 
