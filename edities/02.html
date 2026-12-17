@@ -54,7 +54,7 @@
       width: min(100cqw, calc(100cqh * var(--aspect)));
       height: auto; aspect-ratio: var(--aspect); min-height: 0; min-width: 0;
       padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
-      transform: translate(calc(var(--offset-x) * 1cqw), calc(var(--offset-y) * 1cqh)) rotate(var(--angle)) scale(var(--size));
+      transform: translate(calc(var(--offset-x) * 1cqw), calc(var(--offset-y) * 1cqh)) rotate(var(--angle)) scale(calc(var(--size) * 1.1));
       filter: drop-shadow(1px 3px 3px #0009);
     }
     .wall-poster[hidden] { display: grid !important; visibility: hidden; }
