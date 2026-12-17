@@ -96,13 +96,9 @@
       .map-b::before { animation: none; }
       .clean-r { animation: none; }
     }
-    .finds-thumbnail .walker-pair { transform-box: view-box; animation: walk-across 4s linear infinite; }
-    .finds-thumbnail .step-left { transform-box: fill-box; transform-origin: center; animation: left-step .55s ease-in-out infinite alternate; }
-    .finds-thumbnail .step-right { transform-box: fill-box; transform-origin: center; animation: right-step .55s ease-in-out infinite alternate; animation-delay: -.275s; }
-    @keyframes walk-across { 0% { transform: translate(-95px, -145px); opacity: 0; } 8%, 92% { opacity: 1; } 100% { transform: translate(70px, 140px); opacity: 0; } }
-    @keyframes left-step { to { transform: translate(4px, 7px) rotate(5deg); } }
-    @keyframes right-step { to { transform: translate(-4px, -7px) rotate(-5deg); } }
-    @media (prefers-reduced-motion: reduce) { .finds-thumbnail .walker-pair, .finds-thumbnail .step-left, .finds-thumbnail .step-right { animation: none; opacity: 1; } }
+    .finds-thumbnail .trail-step { opacity: .3; transform-box: fill-box; transform-origin: center; animation: trail-pulse 3.2s ease-in-out infinite; animation-delay: var(--step-delay); }
+    @keyframes trail-pulse { 0%, 100% { opacity: .3; transform: scale(.94); } 36%, 58% { opacity: 1; transform: scale(1.04); } }
+    @media (prefers-reduced-motion: reduce) { .finds-thumbnail .trail-step { animation: none; opacity: .85; } }
   </style>
   <script src="trash-clock.js" defer></script>
   <script src="trash-home.js?v=cursor-spacing-3" defer></script>
@@ -124,9 +120,22 @@
       <defs><clipPath id="finds-letter"><path transform="scale(300 400)" d="M0.00000 1.00000 L0.00000 0.00000 L0.18772 0.00000 L0.61466 0.50592 C0.71347 0.62322 0.79055 0.72856 0.85380 0.83088 L0.85774 0.82943 C0.84189 0.69582 0.83794 0.57417 0.83794 0.41846 L0.83794 0.00000 L1.00000 0.00000 L1.00000 1.00000 L0.82612 1.00000 L0.40312 0.49263 C0.31027 0.38137 0.22136 0.26709 0.15417 0.15886 L0.14821 0.16030 C0.15811 0.28642 0.16205 0.40662 0.16205 0.57272 L0.16205 1.00000 L0.00000 1.00000 Z"/></clipPath></defs>
       <g clip-path="url(#finds-letter)">
         <path fill="#aaa" d="M0 0H300V400H0Z"/>
-        <g class="walker-pair">
-          <g class="step-left"><g transform="rotate(150 165 183)"><image href="images/finds-footstep-left.png" x="156.5" y="163" width="17" height="40"/></g></g>
-          <g class="step-right"><g transform="rotate(150 203 217)"><image href="images/finds-footstep-right.png" x="194.5" y="197" width="17" height="40"/></g></g>
+        <g class="footstep-trail">
+          <image class="trail-step" style="--step-delay:0s" href="images/finds-footstep-left.png" x="55" y="1.6" width="15" height="36" transform="rotate(150 62.5 19.6)"/>
+          <image class="trail-step" style="--step-delay:.21s" href="images/finds-footstep-right.png" x="76.5" y="16.9" width="15" height="36" transform="rotate(150 84 34.9)"/>
+          <image class="trail-step" style="--step-delay:.42s" href="images/finds-footstep-left.png" x="81.2" y="43" width="15" height="36" transform="rotate(150 88.7 61)"/>
+          <image class="trail-step" style="--step-delay:.63s" href="images/finds-footstep-right.png" x="102.8" y="58.3" width="15" height="36" transform="rotate(150 110.3 76.3)"/>
+          <image class="trail-step" style="--step-delay:.84s" href="images/finds-footstep-left.png" x="107.4" y="84.4" width="15" height="36" transform="rotate(150 114.9 102.4)"/>
+          <image class="trail-step" style="--step-delay:1.05s" href="images/finds-footstep-right.png" x="129" y="99.7" width="15" height="36" transform="rotate(150 136.5 117.7)"/>
+          <image class="trail-step" style="--step-delay:1.26s" href="images/finds-footstep-left.png" x="133.7" y="125.7" width="15" height="36" transform="rotate(150 141.2 143.7)"/>
+          <image class="trail-step" style="--step-delay:1.47s" href="images/finds-footstep-right.png" x="155.2" y="141.1" width="15" height="36" transform="rotate(150 162.7 159.1)"/>
+          <image class="trail-step" style="--step-delay:1.68s" href="images/finds-footstep-left.png" x="159.9" y="167.1" width="15" height="36" transform="rotate(150 167.4 185.1)"/>
+          <image class="trail-step" style="--step-delay:1.89s" href="images/finds-footstep-right.png" x="181.5" y="182.8" width="15" height="36" transform="rotate(150 189 200.8)"/>
+          <image class="trail-step" style="--step-delay:2.1s" href="images/finds-footstep-left.png" x="184.7" y="209" width="15" height="36" transform="rotate(150 192.2 227)"/>
+          <image class="trail-step" style="--step-delay:2.31s" href="images/finds-footstep-right.png" x="205.3" y="225.6" width="15" height="36" transform="rotate(150 212.8 243.6)"/>
+          <image class="trail-step" style="--step-delay:2.52s" href="images/finds-footstep-left.png" x="208.4" y="251.9" width="15" height="36" transform="rotate(150 215.9 269.9)"/>
+          <image class="trail-step" style="--step-delay:2.73s" href="images/finds-footstep-right.png" x="229" y="268.5" width="15" height="36" transform="rotate(150 236.5 286.5)"/>
+          <image class="trail-step" style="--step-delay:2.94s" href="images/finds-footstep-left.png" x="232.1" y="294.8" width="15" height="36" transform="rotate(150 239.6 312.8)"/>
         </g>
       </g>
     </svg>
