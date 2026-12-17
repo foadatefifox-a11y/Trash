@@ -6,9 +6,9 @@
   const SPAWN_MIN_METERS = 3;
   const SPAWN_MAX_METERS = 15;
   const COLLECTION_RADIUS_METERS = 2.5;
-  const PIXELS_PER_METER = 18;
+  const PIXELS_PER_METER = 12;
   const OBJECT_COUNT = 5;
-  const OBJECT_HEIGHT_PX = 48;
+  const OBJECT_HEIGHT_PX = 56;
   const MAX_COLLECTION_ACCURACY_METERS = 20;
   const LOCATION_STALE_MS = 20000;
   const STORAGE_KEY = 'trashy-finds-collected-v2';
@@ -16,14 +16,12 @@
 
   const pools = {
     day: [
-      { id: 'banana', name: 'Banana', image: '../images/finds-banana.webp' },
-      { id: 'apple-core', name: 'Apple core', image: '../images/screen-apple-core.png' },
-      { id: 'banana-peel', name: 'Banana peel', image: '../images/banana-peel.png' }
+      { id: 'cardboard-bundle', name: 'Cardboard', image: '../images/finds-cardboard-bundle-portrait.jpg' },
+      { id: 'recycling-bins', name: 'Recycling bins', image: '../images/finds-recycling-bins-portrait.jpg' }
     ],
     night: [
-      { id: 'bottle', name: 'Bottle', image: '../images/finds-bottle.webp' },
-      { id: 'blue-wrapper', name: 'Wrapper', image: '../images/blue-wrapper-crumpled.png' },
-      { id: 'milk-carton', name: 'Milk carton', image: '../images/screen-milk-carton.png' }
+      { id: 'green-bag', name: 'Green bag', image: '../images/finds-green-bag-portrait.jpg' },
+      { id: 'stacked-boxes', name: 'Stacked boxes', image: '../images/finds-stacked-boxes-portrait.jpg' }
     ]
   };
 
@@ -38,6 +36,7 @@
   let period = null;
   let watchId = null;
   let fix = null;
+  let sceneOrigin = null;
   let pendingJump = null;
   let staleTimer = null;
   let locationInterrupted = false;
@@ -88,12 +87,13 @@
     for (let attempt = 0; attempt < 100; attempt++) {
       const distance = SPAWN_MIN_METERS + Math.random() * (SPAWN_MAX_METERS - SPAWN_MIN_METERS);
       target = destination(origin, distance, Math.random() * Math.PI * 2);
-      if (avoid.every(other => haversine(target, other.target) >= 4.5)) break;
+      if (avoid.every(other => haversine(target, other.target) >= 6)) break;
     }
     const item = chooseItem(period || 'day');
     const id = `${sessionId}-${++objectNumber}`;
     const node = document.createElement('figure');
     node.className = 'find';
+    node.setAttribute('aria-label', item.name);
     const image = document.createElement('img');
     image.src = item.image;
     image.alt = '';
@@ -110,6 +110,7 @@
 
   function spawnInitialObjects(origin) {
     hasSpawned = true;
+    sceneOrigin = { ...origin };
     for (let index = 0; index < OBJECT_COUNT; index++) {
       newObject(origin, [...objects.values()]);
     }
@@ -151,10 +152,11 @@
     const cx = rect.width / 2;
     const cy = rect.height / 2;
     player.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
-    player.style.left = `${cx}px`;
-    player.style.top = `${cy}px`;
+    const playerOffset = localOffset(sceneOrigin, fix.position);
+    player.style.left = `${cx + playerOffset.east * PIXELS_PER_METER}px`;
+    player.style.top = `${cy + playerOffset.south * PIXELS_PER_METER}px`;
     for (const object of objects.values()) {
-      const offset = localOffset(fix.position, object.target);
+      const offset = localOffset(sceneOrigin, object.target);
       object.node.style.setProperty('--find-x', `${cx + offset.east * PIXELS_PER_METER}px`);
       object.node.style.setProperty('--find-y', `${cy + offset.south * PIXELS_PER_METER}px`);
       const meters = haversine(fix.position, object.target);
@@ -183,7 +185,7 @@
     }
     pendingJump = null;
     if (movement < 8) {
-      const ratio = .72;
+      const ratio = .9;
       const metersPerDegree = Math.PI * EARTH_RADIUS_METERS / 180;
       const latitude = fix.position.latitude - offset.south * ratio / metersPerDegree;
       const longitude = fix.position.longitude + offset.east * ratio
