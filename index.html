@@ -99,7 +99,7 @@
   </style>
   <script src="trash-clock.js" defer></script>
   <script src="trash-home.js?v=rectangle-s-1" defer></script>
-  <script src="hourglass-home.js?v=phone-motion-5" defer></script>
+  <script src="hourglass-home.js?v=phone-motion-6" defer></script>
 </head>
 <body>
   <main class="artboard">
@@ -142,7 +142,9 @@
     </nav>
     <script>
       for (const button of document.querySelectorAll('button[data-edition]')) {
-        button.addEventListener('click', () => location.assign(`edities/${button.dataset.edition}.html`));
+        button.addEventListener('click', event => {
+          if (!event.defaultPrevented) location.assign(`edities/${button.dataset.edition}.html`);
+        });
       }
     </script>
   </main>
