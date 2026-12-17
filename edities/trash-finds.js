@@ -58,6 +58,9 @@
   let watchId = null;
   let fix = null;
   let lastReading = null;
+  let sceneOrigin = null;
+  let cameraEast = 0;
+  let cameraSouth = 0;
   let locationGeneration = 0;
   let lastUpdate = 0;
   let pendingJump = null;
@@ -133,6 +136,7 @@
 
   function spawnInitialObjects(origin) {
     hasSpawned = true;
+    sceneOrigin = origin;
     for (let index = 0; index < OBJECT_COUNT; index++) {
       newObject(origin, [...objects.values()]);
     }
@@ -175,38 +179,53 @@
   }
 
   function render() {
-    if (!fix) return;
+    if (!fix || !sceneOrigin) return;
     const rect = field.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
     const halfWidth = Math.max(1, cx - OBJECT_HEIGHT_PX / 2 - 8);
     const halfHeight = Math.max(1, cy - OBJECT_HEIGHT_PX / 2 - 52);
+    const playerOffset = localOffset(sceneOrigin, fix.position);
+    // Keep the camera still while the player walks through the middle of the scene.
+    const followX = Math.min(halfWidth * .65, 110) / PIXELS_PER_METER;
+    const followY = Math.min(halfHeight * .65, 110) / PIXELS_PER_METER;
+    cameraEast = Math.max(playerOffset.east - followX, Math.min(cameraEast, playerOffset.east + followX));
+    cameraSouth = Math.max(playerOffset.south - followY, Math.min(cameraSouth, playerOffset.south + followY));
+    const playerX = (playerOffset.east - cameraEast) * PIXELS_PER_METER;
+    const playerY = (playerOffset.south - cameraSouth) * PIXELS_PER_METER;
+    player.style.left = `${cx + playerX}px`;
+    player.style.top = `${cy + playerY}px`;
     let edgeGuide = null;
     layer.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
     player.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
     for (const object of objects.values()) {
-      const offset = localOffset(fix.position, object.target);
-      const x = offset.east * PIXELS_PER_METER;
-      const y = offset.south * PIXELS_PER_METER;
-      const edgeRatio = Math.max(Math.abs(x) / halfWidth, Math.abs(y) / halfHeight);
-      const offscreen = edgeRatio > 1;
+      const offset = localOffset(sceneOrigin, object.target);
+      const x = (offset.east - cameraEast) * PIXELS_PER_METER;
+      const y = (offset.south - cameraSouth) * PIXELS_PER_METER;
+      const offscreen = Math.abs(x) > halfWidth || Math.abs(y) > halfHeight;
       object.node.hidden = offscreen;
       object.node.classList.toggle('offscreen', offscreen);
       if (!offscreen) {
         object.node.style.setProperty('--find-x', `${cx + x}px`);
         object.node.style.setProperty('--find-y', `${cy + y}px`);
       } else {
-        const distance = Math.hypot(x, y);
+        const dx = x - playerX;
+        const dy = y - playerY;
+        const distance = Math.hypot(dx, dy);
+        const edgeRatio = Math.max(
+          Math.abs(dx) / (halfWidth - Math.sign(dx) * playerX),
+          Math.abs(dy) / (halfHeight - Math.sign(dy) * playerY)
+        );
         if (!edgeGuide || distance < edgeGuide.distance) {
-          edgeGuide = { object, x, y, edgeRatio, distance };
+          edgeGuide = { object, dx, dy, edgeRatio, distance };
         }
       }
     }
     if (edgeGuide) {
-      const { object, x, y, edgeRatio } = edgeGuide;
-      object.node.style.setProperty('--find-x', `${cx + x / edgeRatio}px`);
-      object.node.style.setProperty('--find-y', `${cy + y / edgeRatio}px`);
-      object.node.style.setProperty('--bearing', `${Math.atan2(y, x)}rad`);
+      const { object, dx, dy, edgeRatio } = edgeGuide;
+      object.node.style.setProperty('--find-x', `${cx + playerX + dx / edgeRatio}px`);
+      object.node.style.setProperty('--find-y', `${cy + playerY + dy / edgeRatio}px`);
+      object.node.style.setProperty('--bearing', `${Math.atan2(dy, dx)}rad`);
       object.node.hidden = false;
     }
   }

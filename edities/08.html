@@ -16,7 +16,7 @@
     .character {
       position: absolute; left: 50%; top: 50%; translate: -50% -50%;
       height: var(--art-height); width: auto; filter: var(--player-filter);
-      z-index: 1; pointer-events: none;
+      z-index: 1; pointer-events: none; transition: left 180ms linear, top 180ms linear;
     }
     .find {
       position: absolute; left: var(--find-x); top: var(--find-y);
@@ -51,7 +51,7 @@
     <time id="find-clock"></time>
   </main>
   <script src="../trash-clock.js" defer></script>
-  <script src="trash-finds.js?v=walking-camera-1" defer></script>
+  <script src="trash-finds.js?v=walking-character-1" defer></script>
 </body>
 </html>
 
