@@ -10,7 +10,7 @@
       const bounds = link.getBoundingClientRect();
       const half = label.offsetWidth / 2;
       const x = Math.max(half + 4, Math.min(innerWidth - half - 4, event.clientX + 8));
-      const gap = 24;
+      const gap = link.dataset.edition === '03' ? 42 : 33;
       const halfHeight = label.offsetHeight / 2;
       const below = event.clientY + gap + halfHeight;
       const y = below + halfHeight + 4 <= innerHeight
