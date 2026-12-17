@@ -6,7 +6,11 @@
   const result = document.querySelector('.result');
   const resultImage = document.querySelector('.result-image');
   const items = {
-    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', image: '../images/finds-banana-natural.webp?v=brown' }
+    banana: { name: 'Old Banana', type: 'waste', speciality: '+5 health', rarity: 'rare', image: '../images/finds-banana-natural.webp?v=brown' },
+    recyclingBins: { name: 'Overflowing recycling bins', type: 'mixed recycling', speciality: '—', rarity: 'common', image: '../images/finds-recycling-bins.jpg' },
+    cardboardBundle: { name: 'Cardboard bundle', type: 'cardboard', speciality: '—', rarity: 'common', image: '../images/finds-cardboard-bundle.jpg' },
+    stackedBoxes: { name: 'Stacked boxes', type: 'cardboard', speciality: '—', rarity: 'common', image: '../images/finds-stacked-boxes.jpg' },
+    greenBag: { name: 'Green rubbish bag', type: 'mixed waste', speciality: '—', rarity: 'common', image: '../images/finds-green-bag.jpg' }
   };
   const earthRadius = 6371000;
   const updateTimeout = 15000;
@@ -52,10 +56,18 @@
   }
 
   function startRound(initial) {
+    const ids = Object.keys(items);
+    const uncollected = ids.filter(id => !collected.has(id));
+    const pool = uncollected.length ? uncollected : ids;
+    const activeIds = Object.values(rounds).map(round => round.itemId);
+    const available = pool.filter(id => !activeIds.includes(id));
+    const candidates = available.length ? available : pool;
+    const itemId = candidates[Math.floor(Math.random() * candidates.length)];
     const target = randomSpot(initial.position, 1);
     const heading = offsetMeters(initial.position, target);
     const length = Math.hypot(heading.east, heading.south);
     return {
+      itemId,
       origin: initial.position,
       originAccuracy: initial.accuracy,
       originReading: initial.number,
@@ -65,9 +77,10 @@
     };
   }
 
-  function showFind(item) {
-    rounds[period].collected = true;
-    collected.add('banana');
+  function showFind(round) {
+    const item = items[round.itemId];
+    round.collected = true;
+    collected.add(round.itemId);
     try {
       localStorage.setItem(storageKey, JSON.stringify([...collected]));
     } catch { /* The current session still keeps the collection. */ }
@@ -80,7 +93,7 @@
     document.querySelector('#find-period').textContent = period;
     resultImage.src = item.image;
     resultImage.alt = item.name;
-    resultImage.dataset.id = 'banana';
+    resultImage.dataset.id = round.itemId;
     result.showModal();
   }
 
@@ -110,8 +123,8 @@
     canCollect = false;
     collect.hidden = true;
     if (!fix || !period) return;
-    const item = items.banana;
     const round = rounds[period] ??= startRound(fix);
+    const item = items[round.itemId];
     placeScene(round, fix.position);
     if (round.collected) {
       marker.hidden = true;
@@ -283,7 +296,7 @@
   collect.addEventListener('click', () => {
     updateHunt();
     if (!canCollect || !fix || result.open) return;
-    showFind(items.banana);
+    showFind(rounds[period]);
     updateHunt();
   });
   watchTrashClock(({ time, period: next }) => {
