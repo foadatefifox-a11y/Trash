@@ -62,6 +62,7 @@
       animation: map-b-zoom 5s ease-in-out infinite alternate;
     }
     @keyframes map-b-zoom { from { transform: scale(1); } to { transform: scale(1.85); } }
+    a.letter-link[data-edition="08"] { display: block; touch-action: manipulation; }
     .letter-link:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
     .letter-label {
       display: block; position: absolute; top: var(--label-y, 50%); left: var(--label-x, 50%);
@@ -259,7 +260,7 @@
       <button class="letter-link" type="button" style="--left: 81.31%; --width: 13.45%" data-edition="05"><canvas class="hourglass-sand" width="100" height="170" aria-hidden="true"></canvas><span class="letter-label">Trashy Time</span></button>
       <button class="letter-link" type="button" style="--left: 30.65%; --width: 11.25%" data-edition="06"><span class="letter-label">Trashy Locations</span></button>
       <button class="letter-link" type="button" style="--left: 48.82%; --width: 2.4%" data-edition="07"><span class="letter-label">Trashy Nothing</span></button>
-      <button class="letter-link" type="button" style="--left: 58.1%; --width: 13.6%" data-edition="08"><span class="letter-label">Trashy Finds</span></button>
+      <a class="letter-link" href="edities/08.html" style="--left: 58.1%; --width: 13.6%" data-edition="08"><span class="letter-label">Trashy Finds</span></a>
     </nav>
     <script>
       for (const button of document.querySelectorAll('button[data-edition]')) {
