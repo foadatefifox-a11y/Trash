@@ -96,9 +96,13 @@
       .map-b::before { animation: none; }
       .clean-r { animation: none; }
     }
-    .finds-thumbnail .step-mark { opacity: 1; animation: stepIn .5s ease-out backwards; }
-    @keyframes stepIn { from { opacity: 0; } to { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .finds-thumbnail .step-mark { animation: none; opacity: 1; } }
+    .finds-thumbnail .walker-pair { transform-box: view-box; animation: walk-across 4s linear infinite; }
+    .finds-thumbnail .step-left { transform-box: fill-box; transform-origin: center; animation: left-step .55s ease-in-out infinite alternate; }
+    .finds-thumbnail .step-right { transform-box: fill-box; transform-origin: center; animation: right-step .55s ease-in-out infinite alternate; animation-delay: -.275s; }
+    @keyframes walk-across { 0% { transform: translate(-80px, -150px); opacity: 0; } 10%, 90% { opacity: 1; } 100% { transform: translate(80px, 150px); opacity: 0; } }
+    @keyframes left-step { to { transform: translate(4px, 7px) rotate(5deg); } }
+    @keyframes right-step { to { transform: translate(-4px, -7px) rotate(-5deg); } }
+    @media (prefers-reduced-motion: reduce) { .finds-thumbnail .walker-pair, .finds-thumbnail .step-left, .finds-thumbnail .step-right { animation: none; opacity: 1; } }
   </style>
   <script src="trash-clock.js" defer></script>
   <script src="trash-home.js?v=cursor-spacing-3" defer></script>
@@ -120,10 +124,10 @@
       <defs><clipPath id="finds-letter"><path transform="scale(300 400)" d="M0.00000 1.00000 L0.00000 0.00000 L0.18772 0.00000 L0.61466 0.50592 C0.71347 0.62322 0.79055 0.72856 0.85380 0.83088 L0.85774 0.82943 C0.84189 0.69582 0.83794 0.57417 0.83794 0.41846 L0.83794 0.00000 L1.00000 0.00000 L1.00000 1.00000 L0.82612 1.00000 L0.40312 0.49263 C0.31027 0.38137 0.22136 0.26709 0.15417 0.15886 L0.14821 0.16030 C0.15811 0.28642 0.16205 0.40662 0.16205 0.57272 L0.16205 1.00000 L0.00000 1.00000 Z"/></clipPath></defs>
       <g clip-path="url(#finds-letter)">
         <path fill="#aaa" d="M0 0H300V400H0Z"/>
-        <g class="step-mark" style="animation-delay:0.1s"><g transform="rotate(150 92 46)"><image href="images/finds-footstep-left.png" x="80.0" y="18.0" width="24" height="56"/></g></g>
-        <g class="step-mark" style="animation-delay:0.3s"><g transform="rotate(150 144 152)"><image href="images/finds-footstep-right.png" x="132.0" y="124.0" width="24" height="56"/></g></g>
-        <g class="step-mark" style="animation-delay:0.5s"><g transform="rotate(150 203 248)"><image href="images/finds-footstep-left.png" x="191.0" y="220.0" width="24" height="56"/></g></g>
-        <g class="step-mark" style="animation-delay:0.7s"><g transform="rotate(150 244 354)"><image href="images/finds-footstep-right.png" x="232.0" y="326.0" width="24" height="56"/></g></g>
+        <g class="walker-pair">
+          <g class="step-left"><g transform="rotate(150 160 210)"><image href="images/finds-footstep-left.png" x="152" y="191" width="16" height="38"/></g></g>
+          <g class="step-right"><g transform="rotate(150 176 190)"><image href="images/finds-footstep-right.png" x="168" y="171" width="16" height="38"/></g></g>
+        </g>
       </g>
     </svg>
     <nav aria-label="Trash editions">
