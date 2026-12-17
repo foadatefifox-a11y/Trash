@@ -3,8 +3,10 @@
 
   // Easy-to-adjust world settings. Coordinates stay attached to each find for
   // the whole round; only its screen position changes as the player walks.
-  const SPAWN_MIN_METERS = 3;
-  const SPAWN_MAX_METERS = 15;
+  const SPAWN_MIN_METERS = 4;
+  const SPAWN_MAX_METERS = 19;
+  const FIND_SPACING_METERS = 7.5;
+  const WALK_METERS_PER_SECOND = 5;
   const COLLECTION_RADIUS_METERS = 2.5;
   const PIXELS_PER_METER = 12;
   const OBJECT_COUNT = 5;
@@ -46,6 +48,14 @@
     ]
   };
 
+  const keyboardHunt = matchMedia('(hover: hover) and (pointer: fine)').matches
+    && !(navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 650);
+  const keysDown = new Set();
+  const movementKeys = new Set(['w', 'a', 's', 'd']);
+  const rewardQueue = [];
+  let walkingFrame = null;
+  let previousWalkTime = null;
+  const reward = document.querySelector('.collection-photo');
   const field = document.querySelector('.hunt-field');
   const layer = document.querySelector('.find-layer');
   const player = document.querySelector('.character');
@@ -103,6 +113,25 @@
     return { latitude: toDegrees(lat2), longitude: ((toDegrees(lon2) + 540) % 360) - 180 };
   }
 
+  function worldOffset(from, to) {
+    return keyboardHunt
+      ? { east: to.east - from.east, south: to.south - from.south }
+      : localOffset(from, to);
+  }
+
+  function worldDistance(from, to) {
+    if (!keyboardHunt) return haversine(from, to);
+    const { east, south } = worldOffset(from, to);
+    return Math.hypot(east, south);
+  }
+
+  function randomTarget(origin, distance) {
+    const bearing = Math.random() * Math.PI * 2;
+    return keyboardHunt
+      ? { east: origin.east + Math.sin(bearing) * distance, south: origin.south - Math.cos(bearing) * distance }
+      : destination(origin, distance, bearing);
+  }
+
   function chooseItem(activePeriod, avoidId = '') {
     const choices = pools[activePeriod] || pools.day;
     const alternatives = choices.filter(item => item.id !== avoidId);
@@ -116,8 +145,8 @@
     let target;
     for (let attempt = 0; attempt < 100; attempt++) {
       const distance = minDistance + Math.random() * (maxDistance - minDistance);
-      target = destination(origin, distance, Math.random() * Math.PI * 2);
-      if (avoid.every(other => haversine(target, other.target) >= 6)) break;
+      target = randomTarget(origin, distance);
+      if (avoid.every(other => worldDistance(target, other.target) >= FIND_SPACING_METERS)) break;
     }
     const item = chooseItem(period || 'day');
     const id = `${sessionId}-${++objectNumber}`;
@@ -130,7 +159,7 @@
     image.draggable = false;
     node.append(image);
     layer.append(node);
-    const object = { id, target, item, node, image, spawnDistance: haversine(origin, target), arrivalCount: 0 };
+    const object = { id, target, item, node, image, spawnDistance: worldDistance(origin, target), arrivalCount: 0 };
     objects.set(id, object);
     return object;
   }
@@ -159,13 +188,36 @@
     } catch { /* The active hunt continues if storage is unavailable. */ }
   }
 
+  function showNextReward() {
+    if (!reward.hidden || rewardQueue.length === 0) return;
+    reward.src = rewardQueue.shift();
+    reward.hidden = false;
+  }
+
+  reward.addEventListener('animationend', () => {
+    reward.hidden = true;
+    // Keep the next photo in a separate frame so the animation restarts.
+    requestAnimationFrame(() => requestAnimationFrame(showNextReward));
+  });
+
+  function collectObject(object) {
+    rewardQueue.push(object.item.image);
+    showNextReward();
+    saveCollected(object);
+    replaceObject(object);
+  }
+
   function collectNearby() {
     for (const object of [...objects.values()]) {
+      const distance = worldDistance(fix.position, object.target);
+      if (keyboardHunt) {
+        if (distance <= COLLECTION_RADIUS_METERS) collectObject(object);
+        continue;
+      }
       if (fix.accuracy > MAX_COLLECTION_ACCURACY_METERS) {
         object.arrivalCount = 0;
         continue;
       }
-      const distance = haversine(fix.position, object.target);
       const requiredProgress = Math.max(1, fix.accuracy * .34);
       const radius = Math.max(COLLECTION_RADIUS_METERS, Math.min(24, fix.accuracy * .48));
       if (distance > radius || object.spawnDistance - distance < requiredProgress) {
@@ -173,8 +225,7 @@
         continue;
       }
       if (++object.arrivalCount >= 2) {
-        saveCollected(object);
-        replaceObject(object);
+        collectObject(object);
       }
     }
   }
@@ -183,10 +234,10 @@
     if (!fix || !sceneOrigin) return;
     const rect = field.getBoundingClientRect();
     const cx = rect.width / 2;
-    const cy = rect.height / 2;
+    const cy = rect.height * (keyboardHunt ? .60 : .50);
     const halfWidth = Math.max(1, cx - OBJECT_HEIGHT_PX / 2 - 8);
-    const halfHeight = Math.max(1, cy - OBJECT_HEIGHT_PX / 2 - 52);
-    const playerOffset = localOffset(sceneOrigin, fix.position);
+    const halfHeight = Math.max(1, Math.min(cy, rect.height - cy) - OBJECT_HEIGHT_PX / 2 - 52);
+    const playerOffset = worldOffset(sceneOrigin, fix.position);
     // Keep the camera still while the player walks through the middle of the scene.
     const followX = Math.min(halfWidth * .65, 110) / PIXELS_PER_METER;
     const followY = Math.min(halfHeight * .65, 110) / PIXELS_PER_METER;
@@ -200,7 +251,7 @@
     layer.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
     player.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
     for (const object of objects.values()) {
-      const offset = localOffset(sceneOrigin, object.target);
+      const offset = worldOffset(sceneOrigin, object.target);
       const x = (offset.east - cameraEast) * PIXELS_PER_METER;
       const y = (offset.south - cameraSouth) * PIXELS_PER_METER;
       const offscreen = Math.abs(x) > halfWidth || Math.abs(y) > halfHeight;
@@ -364,13 +415,63 @@
     }, 2000);
   }
 
+  function walkFrame(timestamp) {
+    walkingFrame = null;
+    if (keysDown.size === 0) {
+      previousWalkTime = null;
+      return;
+    }
+    const seconds = previousWalkTime === null ? 0 : Math.min(.05, (timestamp - previousWalkTime) / 1000);
+    previousWalkTime = timestamp;
+    const east = Number(keysDown.has('d')) - Number(keysDown.has('a'));
+    const south = Number(keysDown.has('s')) - Number(keysDown.has('w'));
+    const length = Math.hypot(east, south);
+    if (length && seconds > 0) {
+      const step = WALK_METERS_PER_SECOND * seconds / length;
+      fix.position.east += east * step;
+      fix.position.south += south * step;
+      collectNearby();
+      render();
+    }
+    walkingFrame = requestAnimationFrame(walkFrame);
+  }
+
+  function stopKeyboardWalk() {
+    keysDown.clear();
+    if (walkingFrame !== null) cancelAnimationFrame(walkingFrame);
+    walkingFrame = null;
+    previousWalkTime = null;
+  }
+
+  function startKeyboardHunt() {
+    document.documentElement.dataset.huntInput = 'keyboard';
+    retry.hidden = true;
+    fix = { position: { east: 0, south: 0 }, accuracy: 0 };
+    player.hidden = false;
+    addEventListener('keydown', event => {
+      const key = event.key.toLowerCase();
+      if (!movementKeys.has(key) || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      keysDown.add(key);
+      if (walkingFrame === null) walkingFrame = requestAnimationFrame(walkFrame);
+    });
+    addEventListener('keyup', event => {
+      keysDown.delete(event.key.toLowerCase());
+      if (keysDown.size === 0) stopKeyboardWalk();
+    });
+    addEventListener('blur', stopKeyboardWalk);
+    addEventListener('pagehide', stopKeyboardWalk);
+  }
+
+  if (keyboardHunt) startKeyboardHunt();
+
   watchTrashClock(({ time, period: next }) => {
     clock.textContent = time;
     clock.dateTime = time;
     switchPeriod(next);
   });
   addEventListener('resize', render, { passive: true });
-  retry.addEventListener('click', startLocation);
+  if (!keyboardHunt) retry.addEventListener('click', startLocation);
   addEventListener('pagehide', stopLocation);
   addEventListener('pageshow', event => {
     if (event.persisted && locationStarted) startLocation();

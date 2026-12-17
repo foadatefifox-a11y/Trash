@@ -35,6 +35,26 @@
       z-index: 5; min-height: 44px; border: 0; color: var(--ink); background: var(--field); padding: 8px 16px; touch-action: manipulation; white-space: nowrap;
     }
     .hunt-field:has(.character:not([hidden])) + .location-retry { top: auto; bottom: 24px; }
+    :root[data-hunt-input="keyboard"] .character,
+    :root[data-hunt-input="keyboard"] .find { transition: none; }
+    .collection-photo {
+      position: absolute; z-index: 20; left: 50%; top: 50%;
+      width: auto; height: auto; max-width: min(72vw, 360px); max-height: 65vh;
+      max-height: 65dvh; transform: translate(-50%, -50%); pointer-events: none;
+      animation: collection-reveal 850ms ease both;
+    }
+    @keyframes collection-reveal {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.25); }
+      20%, 72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .collection-photo { animation-name: collection-fade; }
+    }
+    @keyframes collection-fade {
+      0%, 78% { opacity: 1; }
+      100% { opacity: 0; }
+    }
     #find-clock { position: absolute; z-index: 500; top: 12px; right: 12px; padding: .3em .55em;
       background: transparent; border: 0; padding: 0; font-variant-numeric: tabular-nums; }
   </style>
@@ -48,10 +68,11 @@
       <div class="find-layer" aria-label="Nearby trash"></div>
     </div>
     <button class="location-retry" type="button">Enable location</button>
+    <img class="collection-photo" alt="" hidden>
     <time id="find-clock"></time>
   </main>
   <script src="../trash-clock.js" defer></script>
-  <script src="trash-finds.js?v=location-button-1" defer></script>
+  <script src="trash-finds.js?v=keyboard-and-walking-1" defer></script>
 </body>
 </html>
 
