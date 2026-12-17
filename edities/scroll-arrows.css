@@ -1,0 +1,45 @@
+.arrow-scroll-target {
+  scrollbar-width: none;
+}
+.arrow-scroll-target::-webkit-scrollbar { display: none; }
+
+.scroll-arrows {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  --scroll-bottom: max(4px, env(safe-area-inset-bottom));
+}
+.scroll-arrows.for-materials {
+  --scroll-bottom: max(calc(10vh + 4px), env(safe-area-inset-bottom));
+  --scroll-bottom: max(calc(10svh + 4px), env(safe-area-inset-bottom));
+}
+.scroll-arrows button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.scroll-arrows button[hidden] { display: none; }
+.scroll-arrows button:disabled { opacity: .35; cursor: default; }
+.scroll-arrows button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 4px #000; }
+.scroll-arrows img {
+  display: block;
+  width: 16px;
+  height: 23px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000);
+  transform: rotate(var(--scroll-arrow-angle, 0deg));
+  pointer-events: none;
+}
+.scroll-arrows .scroll-left { left: max(4px, env(safe-area-inset-left)); bottom: var(--scroll-bottom); --scroll-arrow-angle: 180deg; }
+.scroll-arrows .scroll-right { right: max(4px, env(safe-area-inset-right)); bottom: var(--scroll-bottom); }
+.scroll-arrows .scroll-up { right: max(4px, env(safe-area-inset-right)); top: max(4px, env(safe-area-inset-top)); --scroll-arrow-angle: -90deg; }
+.scroll-arrows .scroll-down { right: max(4px, env(safe-area-inset-right)); bottom: calc(var(--scroll-bottom) + 46px); --scroll-arrow-angle: 90deg; }

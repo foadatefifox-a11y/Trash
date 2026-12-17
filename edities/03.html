@@ -42,11 +42,12 @@
       .single { display: block; width: 100%; height: 100%; }
     }
   </style>
+  <link rel="stylesheet" href="scroll-arrows.css?v=1">
   <link rel="stylesheet" href="edition-home.css?v=return-bin-1">
 </head>
 <body>
   <a class="edition-home" href="../" aria-label="Back to Trash homepage"></a>
-  <main class="screens" tabindex="0" aria-label="Trashy screens. Swipe horizontally or use Left and Right Arrow to change material."></main>
+  <main class="screens" data-scroll-arrows="x" tabindex="0" aria-label="Trashy screens. Swipe horizontally or use Left and Right Arrow to change material."></main>
   <p class="motion-status" role="status"></p>
   <script>
     const materials = [
@@ -229,5 +230,6 @@
     }
     screens.addEventListener('pointerup',release); screens.addEventListener('pointercancel',release);
   </script>
+  <script src="scroll-arrows.js?v=1" defer></script>
 </body>
 </html>

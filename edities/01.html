@@ -74,11 +74,12 @@
       user-select: none;
     }
   </style>
+  <link rel="stylesheet" href="scroll-arrows.css?v=1">
   <link rel="stylesheet" href="edition-home.css?v=return-bin-1">
 </head>
 <body>
   <a class="edition-home" href="../" aria-label="Back to Trash homepage"></a>
-  <main class="materials" aria-label="Choose a material">
+  <main class="materials" data-scroll-arrows="x" aria-label="Choose a material">
     <button class="material" data-material="plastic" type="button" aria-label="Spa bottle" aria-pressed="true"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>SPA BOTTLE</text></svg></span></button>
     <button class="material" data-material="paper" type="button" aria-label="Pizza box" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>PIZZA BOX</text></svg></span></button>
     <button class="material" data-material="metal" type="button" aria-label="Metal can" aria-pressed="false"><span><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"><text>METAL CAN</text></svg></span></button>
@@ -225,5 +226,6 @@
   </script>
   <script src="../cleanup.js?v=phone-outlines-1"></script>
   <script src="cockroach.js?v=swarm-harder-1" defer></script>
+  <script src="scroll-arrows.js?v=1" defer></script>
 </body>
 </html>
