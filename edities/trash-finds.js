@@ -9,7 +9,9 @@
   const PIXELS_PER_METER = 12;
   const OBJECT_COUNT = 5;
   const OBJECT_HEIGHT_PX = 56;
-  const MAX_COLLECTION_ACCURACY_METERS = 50;
+  const MAX_COLLECTION_ACCURACY_METERS = 65;
+  const FIX_STALE_MS = 14000;
+  const LOCATION_OPTIONS = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
   const STORAGE_KEY = 'trashy-finds-collected-v2';
   const EARTH_RADIUS_METERS = 6371000;
 
@@ -47,6 +49,7 @@
   const field = document.querySelector('.hunt-field');
   const layer = document.querySelector('.find-layer');
   const player = document.querySelector('.character');
+  const retry = document.querySelector('.location-retry');
   const clock = document.querySelector('#find-clock');
   const objects = new Map();
   const sessionId = Math.random().toString(36).slice(2, 10);
@@ -54,7 +57,9 @@
   let period = null;
   let watchId = null;
   let fix = null;
-  let sceneOrigin = null;
+  let lastReading = null;
+  let locationGeneration = 0;
+  let lastUpdate = 0;
   let pendingJump = null;
   let refreshTimer = null;
   let refreshInProgress = false;
@@ -75,7 +80,7 @@
 
   function localOffset(from, to) {
     const dLat = toRadians(to.latitude - from.latitude);
-    const dLon = toRadians(to.longitude - from.longitude);
+    const dLon = toRadians(((to.longitude - from.longitude + 540) % 360) - 180);
     const meanLat = toRadians((from.latitude + to.latitude) / 2);
     return {
       east: dLon * EARTH_RADIUS_METERS * Math.cos(meanLat),
@@ -101,9 +106,12 @@
   }
 
   function newObject(origin, avoid = []) {
+    const accuracy = Math.min(fix.accuracy, MAX_COLLECTION_ACCURACY_METERS);
+    const minDistance = Math.max(SPAWN_MIN_METERS, Math.min(42, accuracy * .72));
+    const maxDistance = Math.max(SPAWN_MAX_METERS, minDistance + 8);
     let target;
     for (let attempt = 0; attempt < 100; attempt++) {
-      const distance = SPAWN_MIN_METERS + Math.random() * (SPAWN_MAX_METERS - SPAWN_MIN_METERS);
+      const distance = minDistance + Math.random() * (maxDistance - minDistance);
       target = destination(origin, distance, Math.random() * Math.PI * 2);
       if (avoid.every(other => haversine(target, other.target) >= 6)) break;
     }
@@ -118,14 +126,13 @@
     image.draggable = false;
     node.append(image);
     layer.append(node);
-    const object = { id, target, item, node, image, bestDistance: haversine(origin, target), hasApproached: false };
+    const object = { id, target, item, node, image, spawnDistance: haversine(origin, target), arrivalCount: 0 };
     objects.set(id, object);
     return object;
   }
 
   function spawnInitialObjects(origin) {
     hasSpawned = true;
-    sceneOrigin = { ...origin };
     for (let index = 0; index < OBJECT_COUNT; index++) {
       newObject(origin, [...objects.values()]);
     }
@@ -148,13 +155,19 @@
   }
 
   function collectNearby() {
-    if (!fix || fix.accuracy > MAX_COLLECTION_ACCURACY_METERS) return;
     for (const object of [...objects.values()]) {
+      if (fix.accuracy > MAX_COLLECTION_ACCURACY_METERS) {
+        object.arrivalCount = 0;
+        continue;
+      }
       const distance = haversine(fix.position, object.target);
-      if (distance < object.bestDistance - Math.max(.5, Math.min(2.5, fix.accuracy * .08))) object.hasApproached = true;
-      object.bestDistance = Math.min(object.bestDistance, distance);
-      const radius = Math.max(COLLECTION_RADIUS_METERS, Math.min(12, fix.accuracy * .5));
-      if (object.hasApproached && distance <= radius) {
+      const requiredProgress = Math.max(1, fix.accuracy * .34);
+      const radius = Math.max(COLLECTION_RADIUS_METERS, Math.min(24, fix.accuracy * .48));
+      if (distance > radius || object.spawnDistance - distance < requiredProgress) {
+        object.arrivalCount = 0;
+        continue;
+      }
+      if (++object.arrivalCount >= 2) {
         saveCollected(object);
         replaceObject(object);
       }
@@ -166,61 +179,100 @@
     const rect = field.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
+    const halfWidth = Math.max(1, cx - OBJECT_HEIGHT_PX / 2 - 8);
+    const halfHeight = Math.max(1, cy - OBJECT_HEIGHT_PX / 2 - 52);
+    let edgeGuide = null;
+    layer.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
     player.style.setProperty('--art-height', `${OBJECT_HEIGHT_PX}px`);
-    const playerOffset = localOffset(sceneOrigin, fix.position);
-    player.style.left = `${cx + playerOffset.east * PIXELS_PER_METER}px`;
-    player.style.top = `${cy + playerOffset.south * PIXELS_PER_METER}px`;
     for (const object of objects.values()) {
-      const offset = localOffset(sceneOrigin, object.target);
-      object.node.style.setProperty('--find-x', `${cx + offset.east * PIXELS_PER_METER}px`);
-      object.node.style.setProperty('--find-y', `${cy + offset.south * PIXELS_PER_METER}px`);
+      const offset = localOffset(fix.position, object.target);
+      const x = offset.east * PIXELS_PER_METER;
+      const y = offset.south * PIXELS_PER_METER;
+      const edgeRatio = Math.max(Math.abs(x) / halfWidth, Math.abs(y) / halfHeight);
+      const offscreen = edgeRatio > 1;
+      object.node.hidden = offscreen;
+      object.node.classList.toggle('offscreen', offscreen);
+      if (!offscreen) {
+        object.node.style.setProperty('--find-x', `${cx + x}px`);
+        object.node.style.setProperty('--find-y', `${cy + y}px`);
+      } else {
+        const distance = Math.hypot(x, y);
+        if (!edgeGuide || distance < edgeGuide.distance) {
+          edgeGuide = { object, x, y, edgeRatio, distance };
+        }
+      }
+    }
+    if (edgeGuide) {
+      const { object, x, y, edgeRatio } = edgeGuide;
+      object.node.style.setProperty('--find-x', `${cx + x / edgeRatio}px`);
+      object.node.style.setProperty('--find-y', `${cy + y / edgeRatio}px`);
+      object.node.style.setProperty('--bearing', `${Math.atan2(y, x)}rad`);
+      object.node.hidden = false;
     }
   }
 
   function verifyJump(reading) {
-    if (!fix) return reading;
-    const offset = localOffset(fix.position, reading.position);
-    const movement = Math.hypot(offset.east, offset.south);
-    const jumpLimit = Math.max(35, (fix.accuracy + reading.accuracy) * 2.5);
-    if (movement > jumpLimit) {
-      if (!pendingJump || haversine(pendingJump.position, reading.position) > Math.max(8, reading.accuracy * .3)) {
-        pendingJump = reading;
-        return null;
-      }
+    if (!lastReading) return true;
+    const seconds = Math.max(1, (reading.timestamp - lastReading.timestamp) / 1000);
+    const uncertainty = Math.min(40, Math.max(lastReading.accuracy, reading.accuracy));
+    const jumpLimit = Math.max(25, seconds * 5 + uncertainty);
+    if (haversine(lastReading.position, reading.position) <= jumpLimit) {
       pendingJump = null;
-      return reading;
+      return true;
     }
-    pendingJump = null;
-    return reading;
+    if (pendingJump && haversine(pendingJump.position, reading.position) <= Math.max(8, reading.accuracy * .4)) {
+      pendingJump = null;
+      return true;
+    }
+    pendingJump = reading;
+    return false;
   }
 
   function onLocation(position) {
     const { latitude, longitude, accuracy } = position.coords;
-    if (![latitude, longitude, accuracy].every(Number.isFinite) || accuracy < 0) {
-      return;
+    if (![latitude, longitude, accuracy].every(Number.isFinite) || accuracy < 0) return;
+    const timestamp = Number.isFinite(position.timestamp) ? position.timestamp : Date.now();
+    if (timestamp <= lastTimestamp) return;
+    lastTimestamp = timestamp;
+    const reading = { position: { latitude, longitude }, accuracy, timestamp };
+    if (!verifyJump(reading)) return;
+    lastReading = reading;
+    lastUpdate = Date.now();
+    retry.hidden = true;
+
+    if (!fix) {
+      fix = reading;
+    } else {
+      const offset = localOffset(fix.position, reading.position);
+      const movement = Math.hypot(offset.east, offset.south);
+      const deadZone = Math.max(.45, Math.min(4, accuracy * .09));
+      if (movement > deadZone) {
+        const bearing = Math.atan2(offset.east, -offset.south);
+        const weight = accuracy <= 12 ? .82 : .52;
+        fix = { ...reading, position: destination(fix.position, movement * weight, bearing) };
+      } else {
+        fix = { ...reading, position: fix.position };
+      }
     }
-    if (Number.isFinite(position.timestamp)) {
-      if (position.timestamp <= lastTimestamp) return;
-      lastTimestamp = position.timestamp;
-    }
-    const reading = verifyJump({
-      position: { latitude, longitude }, accuracy,
-      timestamp: position.timestamp, receivedAt: performance.now()
-    });
-    if (!reading) return;
-    fix = reading;
+
     player.hidden = false;
     if (!hasSpawned && period) spawnInitialObjects(fix.position);
     collectNearby();
     render();
   }
 
+  function showRetry(label, hint) {
+    retry.textContent = label;
+    retry.title = hint;
+    retry.hidden = false;
+  }
+
   function onError(error) {
     if (error.code === 1) {
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-      clearInterval(refreshTimer);
-      refreshTimer = null;
+      stopLocation();
+      showRetry('Enable location', 'Allow location for this site in your browser and check that device location is on.');
+    } else if (!fix || Date.now() - lastUpdate >= FIX_STALE_MS) {
+      showRetry('Retry location', 'The device has stopped sending location updates.');
     }
   }
 
@@ -236,27 +288,59 @@
     render();
   }
 
-  function startLocation() {
-    if (!navigator.geolocation || !window.isSecureContext) {
-      return;
-    }
-    try {
-      watchId = navigator.geolocation.watchPosition(onLocation, onError, {
-        enableHighAccuracy: true,
-        maximumAge: 0,
-        timeout: 15000
-      });
-    } catch { /* The browser may reject location if permission or device services are off. */ }
+  function stopLocation() {
+    locationGeneration++;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+    refreshInProgress = false;
   }
 
-  function refreshLocation() {
-    if (!navigator.geolocation?.getCurrentPosition || refreshInProgress) return;
-    refreshInProgress = true;
-    navigator.geolocation.getCurrentPosition(
-      position => { refreshInProgress = false; onLocation(position); },
-      () => { refreshInProgress = false; },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
-    );
+  function startLocation() {
+    if (!navigator.geolocation || !window.isSecureContext) {
+      showRetry('Location unavailable', 'Open Trashy Finds in an HTTPS browser tab with location support.');
+      return;
+    }
+    stopLocation();
+    const generation = locationGeneration;
+    const onFix = position => {
+      if (generation === locationGeneration) onLocation(position);
+    };
+    const onFailure = error => {
+      if (generation === locationGeneration) onError(error);
+    };
+    retry.hidden = true;
+    try {
+      watchId = navigator.geolocation.watchPosition(onFix, onFailure, LOCATION_OPTIONS);
+    } catch (error) {
+      showRetry('Enable location', 'Check that your browser and device allow location.');
+      return;
+    }
+
+    const startedAt = Date.now();
+    refreshTimer = setInterval(() => {
+      if (document.hidden || generation !== locationGeneration) return;
+      const age = Date.now() - Math.max(startedAt, lastUpdate);
+      if (age >= FIX_STALE_MS) {
+        showRetry('Retry location', 'The device has stopped sending location updates.');
+      }
+      if (age < 4000 || refreshInProgress) return;
+      refreshInProgress = true;
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          if (generation !== locationGeneration) return;
+          refreshInProgress = false;
+          onFix(position);
+        },
+        error => {
+          if (generation !== locationGeneration) return;
+          refreshInProgress = false;
+          onFailure(error);
+        },
+        LOCATION_OPTIONS
+      );
+    }, 2000);
   }
 
   watchTrashClock(({ time, period: next }) => {
@@ -265,13 +349,17 @@
     switchPeriod(next);
   });
   addEventListener('resize', render, { passive: true });
-  addEventListener('pagehide', () => {
-    clearInterval(refreshTimer);
-    if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
-    watchId = null;
-  }, { once: true });
+  retry.addEventListener('click', startLocation);
+  addEventListener('pagehide', stopLocation);
+  addEventListener('pageshow', event => {
+    if (event.persisted) startLocation();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && watchId !== null && Date.now() - lastUpdate >= FIX_STALE_MS) {
+      startLocation();
+    }
+  });
   startLocation();
-  refreshLocation();
-  refreshTimer = setInterval(refreshLocation, 2500);
+
 })();
 
