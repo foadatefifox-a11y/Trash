@@ -21,15 +21,9 @@
     }
     .find {
       position: absolute; left: var(--find-x, 50%); top: var(--find-y, 50%);
-      width: 68px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
-      background: var(--ink); display: grid; place-items: center; pointer-events: none;
+      translate: -50% -50%; pointer-events: none;
     }
-    .find::before {
-      content: ''; position: absolute; inset: -8%; border: 2px solid var(--ink);
-      border-radius: 50%; animation: pulse 2s ease-in-out infinite;
-    }
-    @keyframes pulse { 50% { transform: scale(1.17); } }
-    .find img { display: block; height: var(--art-height); width: auto; }
+    .find img { display: block; height: calc(var(--art-height) * 1.2); width: auto; }
     #enable-location {
       position: absolute; left: 50%; top: 50%; translate: -50% -50%;
       white-space: nowrap;
@@ -74,7 +68,6 @@
       .result form { bottom: max(4%, env(safe-area-inset-bottom)); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .find::before { animation: none; }
       .character { transition: none; }
     }
   </style>
