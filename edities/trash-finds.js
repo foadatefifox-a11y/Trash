@@ -15,10 +15,20 @@
 
   const pools = {
     day: [
+      { id: 'single-bag-02', name: 'Trash bag', image: '../images/finds-single-bags/02.webp' },
+      { id: 'single-bag-03', name: 'Trash bag', image: '../images/finds-single-bags/03.webp' },
+      { id: 'single-bag-04', name: 'Trash bag', image: '../images/finds-single-bags/04.webp' },
+      { id: 'single-bag-05', name: 'Trash bag', image: '../images/finds-single-bags/05.webp' },
+      { id: 'single-bag-06', name: 'Trash bag', image: '../images/finds-single-bags/06.webp' },
+      { id: 'single-bag-07', name: 'Trash bag', image: '../images/finds-single-bags/07.webp' },
+      { id: 'single-bag-08', name: 'Trash bag', image: '../images/finds-single-bags/08.webp' },
+      { id: 'single-bag-09', name: 'Trash bag', image: '../images/finds-single-bags/09.webp' },
+      { id: 'single-bag-10', name: 'Trash bag', image: '../images/finds-single-bags/10.webp' },
       { id: 'cardboard-bundle', name: 'Cardboard', image: '../images/finds-cardboard-bundle-portrait.jpg' },
       { id: 'recycling-bins', name: 'Recycling bins', image: '../images/finds-recycling-bins-portrait.jpg' }
     ],
     night: [
+      { id: 'single-bag-01', name: 'Trash bag', image: '../images/finds-single-bags/01.webp' },
       { id: 'green-bag', name: 'Green bag', image: '../images/finds-green-bag-portrait.jpg' },
       { id: 'stacked-boxes', name: 'Stacked boxes', image: '../images/finds-stacked-boxes-portrait.jpg' }
     ]
