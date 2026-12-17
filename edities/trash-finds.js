@@ -166,7 +166,7 @@
 
   function spawnInitialObjects(origin) {
     hasSpawned = true;
-    sceneOrigin = origin;
+    sceneOrigin = { ...origin };
     for (let index = 0; index < OBJECT_COUNT; index++) {
       newObject(origin, [...objects.values()]);
     }
