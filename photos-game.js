@@ -119,9 +119,26 @@
     [wallPapers[index], wallPapers[other]] = [wallPapers[other], wallPapers[index]];
   }
 
+  const positions = [];
+  function nextPosterPosition() {
+    // Pick from random points with a bias toward open space.
+    let best;
+    let bestDistance = -1;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const x = 12 + Math.random() * 76;
+      const y = 12 + Math.random() * 76;
+      const distance = Math.min(...positions.map(point => Math.hypot(x - point.x, y - point.y)));
+      if (distance > bestDistance) {
+        best = { x, y };
+        bestDistance = distance;
+      }
+    }
+    positions.push(best);
+    return best;
+  }
+
   for (const [index, paper] of wallPapers.entries()) {
-    const cell = document.createElement('div');
-    cell.className = 'poster-cell';
+    const { x, y } = nextPosterPosition();
     const poster = document.createElement('button');
     poster.type = 'button';
     poster.className = 'wall-poster';
@@ -129,9 +146,9 @@
     const closedSrc = '../images/' + paper.closed;
     poster.setAttribute('aria-label', 'Peel off ' + paper.name + ' ' + (index + 1));
     poster.style.setProperty('--angle', (Math.random() * 29 - 14.5) + 'deg');
-    poster.style.setProperty('--offset-x', (Math.random() * 11 - 5.5));
-    poster.style.setProperty('--offset-y', (Math.random() * 11 - 5.5));
-    poster.style.setProperty('--size', (1.02 + Math.random() * .24).toFixed(2));
+    poster.style.setProperty('--x', x + '%');
+    poster.style.setProperty('--y', y + '%');
+    poster.style.setProperty('--size', (.82 + Math.random() * .28).toFixed(2));
     const artwork = image(openSrc);
     const fitArtwork = () => {
       if (artwork.naturalWidth && artwork.naturalHeight) {
@@ -158,8 +175,7 @@
       peel(poster, false, openSrc, closedSrc, dragged ? { x, y } : undefined);
     });
     poster.addEventListener('pointercancel', () => { grab = null; });
-    cell.append(poster);
-    wall.append(cell);
+    wall.append(poster);
   }
 
   function dragTo(dx, dy) {
