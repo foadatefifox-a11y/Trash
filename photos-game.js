@@ -4,7 +4,9 @@
     { name: 'receipt', open: 'trashy-receipt-open.webp', closed: 'trashy-receipt-crumpled.webp', aspect: .61 },
     { name: 'train ticket', open: 'train-ticket-flat.webp', closed: 'train-ticket-crumpled.webp', aspect: 707 / 789 },
     { name: 'tissue', open: 'white-tissue-flat.webp', closed: 'white-tissue-crumpled.webp', aspect: 759 / 846 },
-    { name: 'blue wrapper', open: 'blue-wrapper-flat.png', closed: 'blue-wrapper-crumpled.png', aspect: 787 / 897 }
+    { name: 'blue wrapper', open: 'blue-wrapper-flat.png', closed: 'blue-wrapper-crumpled.png', aspect: 787 / 897 },
+    { name: 'Riddle wrapper', open: 'riddle-wrapper-open.png', closed: 'riddle-wrapper-crumpled.png', aspect: 623 / 964 },
+    { name: 'Nature Valley wrapper', open: 'nature-wrapper-open.png', closed: 'nature-wrapper-crumpled.png', aspect: 570 / 937 }
   ];
   const wall = document.querySelector('.poster-wall');
   const piece = document.querySelector('.photo-piece');
