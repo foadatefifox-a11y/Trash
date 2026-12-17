@@ -33,13 +33,10 @@
     .ash, .fresh, .rotten { filter: drop-shadow(0 0 .45dvh #fff9); }
     .ash { left: 44.65vw; top: var(--first-line); height: clamp(26px, 6dvh, 72px); }
     .fresh { top: calc(var(--first-line) + var(--line-gap)); }
-    .rotten { left: var(--end); top: calc(var(--first-line) + var(--line-gap)); height: clamp(34px, 8.5dvh, 105px); }
+    .rotten { left: calc(var(--first) + 167 * var(--step)); top: calc(var(--first-line) + var(--line-gap)); height: clamp(34px, 8.5dvh, 105px); }
     .banana { left: calc(var(--first) + (var(--hour) - 1) * var(--step)); top: calc(var(--first-line) + 2 * var(--line-gap)); }
-    .produce { left: 24.1vw; top: calc(var(--first-line) + var(--row) * var(--line-gap)); }
-    .produce-old { left: calc(var(--first) + (var(--hour) - 1) * var(--step)); }
-    .produce-lemon-old { clip-path: inset(0 50% 0 0); }
-    .produce-chilli-old { clip-path: inset(0 12% 0 58%); translate: calc(-50% - clamp(12px, 2.6dvh, 30px)) 0; }
-    .fresh, .banana-fresh { left: 24.1vw; }
+    .produce { max-width: min(42vw, 240px); object-fit: contain; left: 24.1vw; top: calc(var(--first-line) + var(--row) * var(--line-gap)); }
+    .produce-old { left: calc(var(--first) + (var(--hour) - 1) * var(--step)); }    .fresh, .banana-fresh { left: 24.1vw; }
     .hours-axis { position: sticky; top: 0; z-index: 1; height: 64px; background: #000; }
     .hour { position: absolute; top: 20px; translate: -50% 0; text-align: center; white-space: nowrap; font: 700 clamp(12px, 2.73dvh, 24px)/1 Helvetica, Arial, sans-serif; }
     .hour::after { content: ''; position: absolute; left: 50%; top: calc(1em + 12px); translate: -50% -50%; width: 10px; aspect-ratio: 1; background: #fff; border-radius: 50%; }
@@ -78,20 +75,20 @@
       <img class="object rotten" src="../images/time-rotten.webp" alt="Rotten apple after 168 hours" hidden>
       <img class="object banana banana-fresh" src="../images/time-fresh-banana.png" alt="Fresh banana">
       <img class="object banana" style="--hour: 48" src="../images/finds-banana-natural.webp" alt="Brown banana at hour 48">
-      <img class="object produce" style="--row: 3" src="../images/trashy-time-pairs/Strawberry/before.jpeg" alt="Fresh strawberry">
-      <img class="object produce produce-old" style="--row: 3; --hour: 48" src="../images/trashy-time-pairs/Strawberry/after.jpeg" alt="Spoiled strawberry at hour 48">
-      <img class="object produce" style="--row: 4" src="../images/trashy-time-pairs/Pear/before.jpeg" alt="Fresh pear">
-      <img class="object produce produce-old" style="--row: 4; --hour: 96" src="../images/trashy-time-pairs/Pear/after.png" alt="Spoiled pear at hour 96">
-      <img class="object produce" style="--row: 5" src="../images/trashy-time-pairs/Lemon/before.png" alt="Fresh lemon">
-      <img class="object produce produce-old produce-lemon-old" style="--row: 5; --hour: 240" src="../images/trashy-time-pairs/Lemon/after.png" alt="Moldy lemon at hour 240">
-      <img class="object produce" style="--row: 6" src="../images/trashy-time-pairs/Tomato/before.jpeg" alt="Fresh tomato">
-      <img class="object produce produce-old" style="--row: 6; --hour: 120" src="../images/trashy-time-pairs/Tomato/after.jpeg" alt="Spoiled tomato at hour 120">
-      <img class="object produce" style="--row: 7" src="../images/trashy-time-pairs/Carrot/before.jpeg" alt="Fresh carrot">
-      <img class="object produce produce-old" style="--row: 7; --hour: 504" src="../images/trashy-time-pairs/Carrot/after.jpeg" alt="Rotten carrot at hour 504">
-      <img class="object produce" style="--row: 8" src="../images/trashy-time-pairs/Chilli/before.jpeg" alt="Fresh chilli">
-      <img class="object produce produce-old produce-chilli-old" style="--row: 8; --hour: 120" src="../images/trashy-time-pairs/Chilli/after.jpeg" alt="Rotten rightmost chilli at hour 120">
-      <img class="object produce" style="--row: 9" src="../images/trashy-time-pairs/Bread/before.jpeg" alt="Fresh bread">
-      <img class="object produce produce-old" style="--row: 9; --hour: 120" src="../images/trashy-time-pairs/Bread/after.webp" alt="Moldy bread at hour 120">
+      <img class="object produce" style="--row: 3" src="../images/trashy-time-pairs/Strawberry/before-cutout.webp" alt="Fresh strawberry">
+      <img class="object produce produce-old" style="--row: 3; --hour: 48" src="../images/trashy-time-pairs/Strawberry/after-cutout.webp" alt="Spoiled strawberry at hour 48">
+      <img class="object produce" style="--row: 4" src="../images/trashy-time-pairs/Pear/before-cutout.webp" alt="Fresh pear">
+      <img class="object produce produce-old" style="--row: 4; --hour: 96" src="../images/trashy-time-pairs/Pear/after-cutout.webp" alt="Spoiled pear at hour 96">
+      <img class="object produce" style="--row: 5" src="../images/trashy-time-pairs/Lemon/before-cutout.webp" alt="Fresh lemon">
+      <img class="object produce produce-old" style="--row: 5; --hour: 240" src="../images/trashy-time-pairs/Lemon/after-cutout.webp" alt="Moldy lemon at hour 240">
+      <img class="object produce" style="--row: 6" src="../images/trashy-time-pairs/Tomato/before-cutout.webp" alt="Fresh tomato">
+      <img class="object produce produce-old" style="--row: 6; --hour: 120" src="../images/trashy-time-pairs/Tomato/after-cutout.webp" alt="Spoiled tomato at hour 120">
+      <img class="object produce" style="--row: 7" src="../images/trashy-time-pairs/Carrot/before-cutout.webp" alt="Fresh carrot">
+      <img class="object produce produce-old" style="--row: 7; --hour: 504" src="../images/trashy-time-pairs/Carrot/after-cutout.webp" alt="Rotten carrot at hour 504">
+      <img class="object produce" style="--row: 8" src="../images/trashy-time-pairs/Chilli/before-cutout.webp" alt="Fresh chilli">
+      <img class="object produce produce-old" style="--row: 8; --hour: 120" src="../images/trashy-time-pairs/Chilli/after-cutout.webp" alt="Rotten rightmost chilli at hour 120">
+      <img class="object produce" style="--row: 9" src="../images/trashy-time-pairs/Bread/before-cutout.webp" alt="Fresh bread">
+      <img class="object produce produce-old" style="--row: 9; --hour: 120" src="../images/trashy-time-pairs/Bread/after-cutout.webp" alt="Moldy bread at hour 120">
     </div>
   </main>
   <script>
