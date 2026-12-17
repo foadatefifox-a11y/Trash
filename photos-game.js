@@ -113,13 +113,18 @@
     };
   }
 
-  for (let index = 0; index < 24; index++) {
+  const wallPapers = Array.from({ length: 24 }, (_, index) => papers[index % papers.length]);
+  for (let index = wallPapers.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [wallPapers[index], wallPapers[other]] = [wallPapers[other], wallPapers[index]];
+  }
+
+  for (const [index, paper] of wallPapers.entries()) {
     const cell = document.createElement('div');
     cell.className = 'poster-cell';
     const poster = document.createElement('button');
     poster.type = 'button';
     poster.className = 'wall-poster';
-    const paper = papers[(index + Math.floor(index / papers.length)) % papers.length];
     const openSrc = '../images/' + paper.open;
     const closedSrc = '../images/' + paper.closed;
     poster.setAttribute('aria-label', 'Peel off ' + paper.name + ' ' + (index + 1));
