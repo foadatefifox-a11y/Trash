@@ -46,6 +46,11 @@
       }
       .material[aria-pressed="true"] text { stroke-width: .65px; }
     }
+    @media (hover: none) and (pointer: coarse) {
+      .material[aria-pressed="true"] text { stroke-width: 1.2px; }
+      .material[aria-pressed="false"] span { filter: none; }
+      .material[aria-pressed="false"] text { fill: currentColor; fill-opacity: .74; stroke: none; }
+    }
     .material:focus-visible { outline: 1px solid currentColor; outline-offset: -4px; }
     @media (prefers-reduced-motion: reduce) { .material span { transition: none; } }
     html, body { overflow: hidden; }
@@ -105,6 +110,7 @@
     const labels = new Map([...materials].map(button => [button, button.querySelector('text').textContent]));
     const portrait = window.matchMedia('(orientation: portrait)');
     const desktop = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const touchLayout = window.matchMedia('(hover: none) and (pointer: coarse)');
     function updateTypography() {
       glyphContext.font = '900 100px Arial, Helvetica, sans-serif';
       for (const button of materials) {
@@ -129,7 +135,9 @@
           const label = labels.get(button);
           const words = label.split(' ');
           let lines = [label];
-          if (active && portrait.matches && words.length > 1) {
+          if (active && touchLayout.matches && portrait.matches) {
+            lines = words;
+          } else if (active && portrait.matches && words.length > 1) {
             let bestWidth = Infinity;
             for (let split = 1; split < words.length; split++) {
               const pair = [words.slice(0, split).join(' '), words.slice(split).join(' ')];
@@ -144,18 +152,19 @@
             const row = document.createElementNS(svg.namespaceURI, 'tspan');
             row.textContent = line;
             row.setAttribute('x', -glyphContext.measureText(line).width / 2);
-            row.setAttribute('y', index * 104);
+            row.setAttribute('y', index * (touchLayout.matches && active ? 92 : 104));
             return row;
           }));
         }
         const { x, y, width, height } = text.getBBox();
-        const padding = 3;
+        const onTouch = touchLayout.matches;
+        const padding = onTouch && active ? 5 : 3;
         const boxWidth = width + padding * 2;
         const boxHeight = height + padding * 2;
         svg.setAttribute('viewBox', [x - padding, y - padding, boxWidth, boxHeight].join(' '));
-        const maxWidth = Math.max(1, active ? button.clientWidth * .9 : button.clientWidth - 16);
+        const maxWidth = Math.max(1, active ? button.clientWidth * (onTouch ? .92 : .9) : button.clientWidth - 16);
         const maxHeight = Math.max(1, button.clientHeight - (active ? 32 : 8));
-        const stretch = active ? 1.65 : 1;
+        const stretch = active ? (onTouch && portrait.matches ? 2.6 : 1.65) : 1;
         const scale = Math.min(active ? Infinity : .24, maxWidth / boxWidth, maxHeight / (boxHeight * stretch));
         svg.style.width = boxWidth * scale + 'px';
         svg.style.height = boxHeight * scale * stretch + 'px';
